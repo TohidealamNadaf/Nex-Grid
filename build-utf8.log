@@ -1,0 +1,23 @@
+﻿node.exe : 
+[1m[31mError: 
+Unknown argument: 
+progress[39m[22m
+At line:1 char:1
++ & "D:\Softwares\nodej
+s/node.exe" "D:\Softwar
+es\nodejs/node_modules/
+np ...
++ ~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~
+~~
+    + CategoryInfo     
+         : NotSpecifi  
+  ed: ([1m[31mErro   
+ r:...gress[39m[2    
+2m:String) [], Rem    
+oteException
+    + FullyQualifiedEr 
+   rorId : NativeComm  
+  andError
+ 

@@ -1,0 +1,17 @@
+Building Angular Package
+
+------------------------------------------------------------------------------
+Building entry point 'ngx-ultra-grid'
+------------------------------------------------------------------------------
+- Compiling with Angular sources in Ivy partial compilation mode.
+[96mprojects/ngx-ultra-grid/src/lib/components/side-bar/side-bar.component.ts[0m:[93m52[0m:[93m14[0m - [91merror[0m[90m NG3001: [0mUnsupported private class SideBarComponent. This class is visible to consumers via NgxUltraGridModule -> SideBarComponent, but is not exported from the top-level library entrypoint.
+
+[7m52[0m export class SideBarComponent {
+[7m  [0m [91m             ~~~~~~~~~~~~~~~~~[0m
+
+✖ Compiling with Angular sources in Ivy partial compilation mode.
+[1m[31m[96mprojects/ngx-ultra-grid/src/lib/components/side-bar/side-bar.component.ts[0m:[93m52[0m:[93m14[0m - [91merror[0m[90m NG3001: [0mUnsupported private class SideBarComponent. This class is visible to consumers via NgxUltraGridModule -> SideBarComponent, but is not exported from the top-level library entrypoint.
+
+[7m52[0m export class SideBarComponent {
+[7m  [0m [91m             ~~~~~~~~~~~~~~~~~[0m
+[39m[22m

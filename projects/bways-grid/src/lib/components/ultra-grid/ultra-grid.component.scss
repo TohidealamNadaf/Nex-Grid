@@ -1,0 +1,99 @@
+/* ultra-grid.component.scss */
+bways-grid {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.ug-wrapper {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+  border: 1px solid var(--ug-border-color);
+  background-color: var(--ug-bg-color);
+  box-sizing: border-box;
+  font-family: var(--ug-font-family);
+  font-size: var(--ug-font-size);
+  color: var(--ug-header-color);
+  overflow: hidden;
+}
+
+.ug-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ug-body {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.ug-viewport {
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+}
+
+.ug-ssr-container {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.ug-status-bar {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--ug-border-color);
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ug-header-color);
+  background-color: var(--ug-footer-bg);
+}
+
+.ug-cc-overlay-container {
+  position: fixed;
+  z-index: 1002;
+}
+
+/* Base Theme Variables (AG-Grid Alpine Light equivalent) */
+.ug-wrapper {
+  --ug-border-color: #dde2eb;
+  --ug-bg-color: #ffffff;
+  --ug-header-bg: #f8f8f8;
+  --ug-header-color: #181d1f;
+  --ug-header-hover-bg: #ececec;
+  --ug-row-bg: #ffffff;
+  --ug-row-hover-bg: #f1f5f9;
+  --ug-row-selected-bg: #dcebf7;
+  --ug-primary-color: #1890ff;
+  /* Ant or Material-like blue used in Checkboxes */
+  --ug-footer-bg: #ffffff;
+  --ug-footer-color: #181d1f;
+  --ug-icon-color: #68686e;
+  --ug-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --ug-font-size: 13px;
+  --ug-header-font-weight: 500;
+}
+
+/* AG-Grid Alpine Dark equivalent */
+.ug-wrapper.ag-theme-alpine-dark {
+  --ug-border-color: #334155;
+  --ug-bg-color: #1e293b;
+  --ug-header-bg: #0f172a;
+  --ug-header-color: #e2e8f0;
+  --ug-header-hover-bg: #1e293b;
+  --ug-row-bg: #1e293b;
+  --ug-row-hover-bg: #334155;
+  --ug-row-selected-bg: #0f172a;
+  --ug-primary-color: #60a5fa;
+  --ug-footer-bg: #0f172a;
+  --ug-footer-color: #94a3b8;
+  --ug-icon-color: #94a3b8;
+}

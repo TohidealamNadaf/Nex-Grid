@@ -1,0 +1,14 @@
+<div class="demo-container">
+  <div class="demo-header" style="margin-bottom: 20px;">
+    <h1>bways-grid 1 Million Rows Demo</h1>
+    <p>A high-performance Angular data grid featuring virtual scrolling, multi-column sorting, row selection, and
+      beautiful UI.</p>
+  </div>
+
+  <div class="grid-wrapper"
+    style="height: calc(100vh - 120px); border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
+    <bways-grid #grid [columns]="columns" [rowData]="rowData" [config]="gridConfig" [pagination]="true"
+      [pageSize]="25">
+    </bways-grid>
+  </div>
+</div>

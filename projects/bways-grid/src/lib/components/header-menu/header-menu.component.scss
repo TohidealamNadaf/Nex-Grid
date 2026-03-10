@@ -1,0 +1,80 @@
+.ug-header-menu-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 999;
+}
+
+.ug-header-menu-panel {
+    position: fixed;
+    z-index: 1000;
+    background-color: var(--ug-bg-color);
+    border: 1px solid var(--ug-border-color);
+    border-radius: 4px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    padding: 8px 0;
+    min-width: 220px;
+    font-family: var(--ug-font-family);
+    font-size: var(--ug-font-size);
+    color: var(--ug-color);
+}
+
+.ug-menu-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.15s ease;
+    user-select: none;
+}
+
+.ug-menu-item:hover {
+    background-color: var(--ug-row-hover-bg);
+}
+
+.ug-menu-icon {
+    margin-right: 12px;
+    color: var(--ug-icon-color);
+}
+
+.ug-menu-text-only {
+    margin-left: 26px;
+    /* Width of icon (14) + margin-right (12) */
+}
+
+.ug-menu-separator {
+    height: 1px;
+    background-color: var(--ug-border-color);
+    margin: 4px 0;
+}
+
+.ug-has-submenu {
+    display: flex;
+    justify-content: space-between;
+}
+
+.ug-has-submenu span {
+    flex: 1;
+}
+
+.ug-menu-arrow {
+    color: var(--ug-icon-color);
+    margin-left: 8px;
+}
+
+.ug-submenu {
+    position: absolute;
+    top: -9px;
+    /* Align border with parent item */
+    left: 100%;
+    background-color: var(--ug-bg-color);
+    border: 1px solid var(--ug-border-color);
+    border-radius: 4px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    padding: 8px 0;
+    min-width: 150px;
+    z-index: 1001;
+}

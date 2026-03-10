@@ -1,0 +1,269 @@
+.ug-ftp-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-family: var(--ug-font-family, sans-serif);
+    font-size: var(--ug-font-size, 13px);
+    color: var(--ug-header-color, #181d1f);
+}
+
+/* --- Global Toolbar --- */
+.ug-ftp-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ug-border-color);
+    background-color: var(--ug-header-bg);
+    flex-wrap: wrap;
+}
+
+.ug-ftp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--ug-border-color);
+    border-radius: 3px;
+    background: var(--ug-bg-color);
+    color: var(--ug-header-color);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.ug-ftp-btn:hover {
+    background: var(--ug-row-hover-bg);
+    border-color: var(--ug-primary-color);
+    color: var(--ug-primary-color);
+}
+
+.ug-ftp-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+}
+
+.ug-ftp-btn-clear {
+    margin-left: auto;
+}
+
+/* --- Sections Container --- */
+.ug-ftp-sections {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* --- Section (Accordion Item) --- */
+.ug-ftp-section {
+    border-bottom: 1px solid var(--ug-border-color);
+}
+
+/* --- Section Header --- */
+.ug-ftp-section-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    cursor: pointer;
+    user-select: none;
+    gap: 8px;
+    background-color: var(--ug-bg-color);
+    transition: background-color 0.15s;
+}
+
+.ug-ftp-section-header:hover {
+    background-color: var(--ug-row-hover-bg);
+}
+
+.ug-ftp-section-header.active-filter {
+    font-weight: 600;
+}
+
+.ug-ftp-caret {
+    transition: transform 0.2s ease;
+    color: var(--ug-icon-color);
+    flex-shrink: 0;
+}
+
+.ug-ftp-caret.expanded {
+    transform: rotate(90deg);
+}
+
+.ug-ftp-section-title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ug-ftp-active-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--ug-primary-color);
+    flex-shrink: 0;
+}
+
+/* --- Section Body --- */
+.ug-ftp-section-body {
+    padding: 0 12px 12px 12px;
+    background-color: var(--ug-bg-color);
+}
+
+/* --- Condition Filter Block --- */
+.ug-ftp-condition-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid var(--ug-border-color);
+    border-radius: 4px;
+    background: var(--ug-header-bg);
+}
+
+.ug-ftp-cond-select {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--ug-border-color);
+    border-radius: 3px;
+    font-family: var(--ug-font-family, sans-serif);
+    font-size: 12px;
+    background-color: var(--ug-bg-color);
+    color: var(--ug-header-color);
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.ug-ftp-cond-select:focus {
+    outline: none;
+    border-color: var(--ug-primary-color);
+}
+
+.ug-ftp-cond-input {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--ug-border-color);
+    border-radius: 3px;
+    font-family: var(--ug-font-family, sans-serif);
+    font-size: 12px;
+    background-color: var(--ug-bg-color);
+    color: var(--ug-header-color);
+    box-sizing: border-box;
+}
+
+.ug-ftp-cond-input:focus {
+    outline: none;
+    border-color: var(--ug-primary-color);
+}
+
+.ug-ftp-operator-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 0;
+}
+
+.ug-ftp-radio {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ug-header-color);
+}
+
+.ug-ftp-radio input[type="radio"] {
+    accent-color: var(--ug-primary-color);
+    cursor: pointer;
+}
+
+/* --- Search Input --- */
+.ug-ftp-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.ug-ftp-search svg {
+    position: absolute;
+    left: 8px;
+    color: var(--ug-icon-color);
+    pointer-events: none;
+}
+
+.ug-ftp-search input {
+    width: 100%;
+    padding: 5px 8px 5px 26px;
+    border: 1px solid var(--ug-border-color);
+    border-radius: 3px;
+    font-family: var(--ug-font-family, inherit);
+    font-size: var(--ug-font-size, 12px);
+    background-color: var(--ug-bg-color);
+    color: var(--ug-header-color);
+    box-sizing: border-box;
+}
+
+.ug-ftp-search input:focus {
+    outline: none;
+    border-color: var(--ug-primary-color);
+}
+
+/* --- Values List --- */
+.ug-ftp-values {
+    border: 1px solid var(--ug-border-color);
+    border-radius: 3px;
+    background: var(--ug-bg-color);
+}
+
+.ug-ftp-viewport {
+    height: 200px;
+}
+
+/* --- Checkbox Items --- */
+.ug-ftp-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background-color 0.1s;
+}
+
+.ug-ftp-item:hover {
+    background-color: var(--ug-row-hover-bg);
+}
+
+.ug-ftp-item input[type="checkbox"] {
+    accent-color: var(--ug-primary-color);
+    cursor: pointer;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.ug-ftp-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ug-ftp-select-all {
+    border-bottom: 1px solid var(--ug-border-color);
+    font-weight: 500;
+    padding: 6px 8px;
+}
+
+.ug-ftp-empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--ug-icon-color);
+    font-style: italic;
+    font-size: 12px;
+}
