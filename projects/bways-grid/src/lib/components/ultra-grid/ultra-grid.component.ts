@@ -110,6 +110,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         [columns]="columns" 
         [rowData]="rowData"
         [activeFilters]="activeFilters"
+        [conditionFilters]="conditionFilters"
         [groupModel]="groupModel"
         [valuesModel]="valuesModel"
         (columnsUpdated)="onSideBarColumnsUpdated($event)"

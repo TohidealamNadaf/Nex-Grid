@@ -37,6 +37,7 @@ import { ColumnConditionFilter } from '../../models/filter.model';
                     [columns]="columns"
                     [rowData]="rowData"
                     [activeFilters]="activeFilters"
+                    [conditionFilters]="conditionFilters"
                     (filterApplied)="onFilterApplied($event)"
                     (conditionFilterChanged)="onConditionFilterChanged($event)"
                     (clearAllFilters)="onClearAllFilters()">
@@ -68,9 +69,10 @@ import { ColumnConditionFilter } from '../../models/filter.model';
 })
 export class SideBarComponent {
   @Input() columns: UltraGridColumn[] = [];
-  @Input() rowData: any[] = [];
-  @Input() activeFilters: Map<string, Set<any>> = new Map();
-  @Input() groupModel: string[] = [];
+    @Input() rowData: any[] = [];
+    @Input() activeFilters: Map<string, Set<any>> = new Map();
+    @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
+    @Input() groupModel: string[] = [];
   @Input() valuesModel: ValueColumnModel[] = [];
 
   @Output() columnsUpdated = new EventEmitter<UltraGridColumn[]>();

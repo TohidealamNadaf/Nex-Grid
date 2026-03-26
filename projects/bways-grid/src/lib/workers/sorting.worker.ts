@@ -184,6 +184,30 @@ function flattenTree(nodes: UltraGridNode[], stateMap: { [key: string]: boolean 
     return result;
 }
 
+function getAllLeaves(nodes: UltraGridNode[]): UltraGridLeafNode[] {
+    const leaves: UltraGridLeafNode[] = [];
+    const stack: UltraGridNode[] = [...nodes];
+    while (stack.length > 0) {
+        const n = stack.pop()!;
+        if (nodeIsLeaf(n)) {
+            leaves.push(n);
+        } else if (nodeIsGroup(n) && n.children) {
+            for (let i = n.children.length - 1; i >= 0; i--) {
+                stack.push(n.children[i]);
+            }
+        }
+    }
+    return leaves;
+}
+
+function nodeIsLeaf(node: UltraGridNode): node is UltraGridLeafNode {
+    return node.type === 'leaf';
+}
+
+function nodeIsGroup(node: UltraGridNode): node is UltraGridGroupNode {
+    return node.type === 'group';
+}
+
 function buildTree(
     leaves: UltraGridLeafNode[],
     groupModel: string[],
@@ -232,8 +256,9 @@ function groupLevel(
             children: []
         };
 
-        // Aggregation Step
-        const bucketAggData = computeAggregations(bucketNodes, aggregations);
+        // Aggregation Step: Always aggregate from the underlying leaf nodes for accuracy (especially for avg/count)
+        const allLeavesInBucket = getAllLeaves(bucketNodes);
+        const bucketAggData = computeAggregations(allLeavesInBucket, aggregations);
         Object.assign(groupNode.data, bucketAggData);
 
         // Recursive children or direct assignment
@@ -258,7 +283,7 @@ function groupLevel(
 }
 
 function computeAggregations(
-    nodes: (UltraGridLeafNode | UltraGridGroupNode)[],
+    leaves: UltraGridLeafNode[],
     aggregations: { [field: string]: string }
 ): any {
     const resultData: any = {};
@@ -266,29 +291,32 @@ function computeAggregations(
     for (const aggField of Object.keys(aggregations)) {
         const aggType = aggregations[aggField];
 
-        let aggValue = 0;
+        let aggValue: number = 0;
         if (aggType === 'count') {
-            aggValue = nodes.length;
+            aggValue = leaves.length;
         } else {
             let first = true;
             let sumForAvg = 0;
             let countForAvg = 0;
 
-            for (const child of nodes) {
-                const val = child.data ? child.data[aggField] : 0;
+            for (const leaf of leaves) {
+                const val = leaf.data ? leaf.data[aggField] : null;
 
                 // Robust numeric parsing: strip currency symbols, commas, spaces
                 let numVal = 0;
                 if (typeof val === 'number') {
                     numVal = val;
                 } else if (typeof val === 'string') {
-                    numVal = Number(val.replace(/[^0-9.-]+/g, ""));
+                    const cleanStr = val.replace(/[^0-9.-]+/g, "");
+                    numVal = cleanStr ? Number(cleanStr) : 0;
+                } else if (val != null) {
+                    numVal = Number(val);
                 }
 
                 if (isNaN(numVal)) numVal = 0;
 
                 if (aggType === 'sum') {
-                    aggValue += numVal;
+                    aggValue = Number(aggValue) + numVal;
                 } else if (aggType === 'min') {
                     if (first) aggValue = numVal;
                     else aggValue = Math.min(aggValue, numVal);
@@ -296,7 +324,7 @@ function computeAggregations(
                     if (first) aggValue = numVal;
                     else aggValue = Math.max(aggValue, numVal);
                 } else if (aggType === 'avg') {
-                    sumForAvg += numVal;
+                    sumForAvg = Number(sumForAvg) + numVal;
                     countForAvg++;
                 }
                 first = false;

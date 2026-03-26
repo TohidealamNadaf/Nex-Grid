@@ -44,6 +44,7 @@ interface FilterSection {
     cond2Type: FilterConditionType;
     cond2Value: string;
     cond2ValueTo: string; // For inRange
+    cond1ValueTo: string; // For inRange on condition 1
     hasConditionFilter: boolean;
 }
 
@@ -95,6 +96,14 @@ interface FilterSection {
                             type="text"
                             placeholder="Filter value..."
                             [(ngModel)]="section.cond1Value"
+                            (ngModelChange)="onConditionChanged(section)" />
+                        
+                        <!-- In Range second value for Condition 1 -->
+                        <input *ngIf="section.cond1Type === 'inRange'"
+                            class="ug-ftp-cond-input"
+                            type="text"
+                            placeholder="To value..."
+                            [(ngModel)]="section.cond1ValueTo"
                             (ngModelChange)="onConditionChanged(section)" />
 
                         <!-- AND / OR Toggle -->
@@ -164,6 +173,7 @@ export class FilterToolPanelComponent implements OnChanges {
     @Input() columns: UltraGridColumn[] = [];
     @Input() rowData: any[] = [];
     @Input() activeFilters: Map<string, Set<any>> = new Map();
+    @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
 
     @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
     @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
@@ -185,6 +195,19 @@ export class FilterToolPanelComponent implements OnChanges {
 
         if (changes['activeFilters']) {
             this.syncActiveFilters();
+        }
+
+        if (changes['conditionFilters']) {
+            this.syncConditionFilters();
+        }
+
+        if (changes['rowData'] && !changes['rowData'].firstChange) {
+            this._loadedFields.clear();
+            this.sections.forEach(s => {
+                if (s.expanded) {
+                    this.ensureSectionLoaded(s);
+                }
+            });
         }
     }
 
@@ -217,6 +240,7 @@ export class FilterToolPanelComponent implements OnChanges {
                     filterOptions: filterOptions,
                     cond1Type: old ? old.cond1Type : (isNumeric ? 'equals' : 'contains'),
                     cond1Value: old ? old.cond1Value : '',
+                    cond1ValueTo: old ? old.cond1ValueTo : '',
                     condOperator: old ? old.condOperator : 'AND',
                     cond2Type: old ? old.cond2Type : (isNumeric ? 'equals' : 'contains'),
                     cond2Value: old ? old.cond2Value : '',
@@ -302,11 +326,38 @@ export class FilterToolPanelComponent implements OnChanges {
         this.cdr.markForCheck();
     }
 
+    private syncConditionFilters() {
+        for (const section of this.sections) {
+            const filter = this.conditionFilters.get(section.column.field);
+            if (filter) {
+                section.cond1Type = filter.condition1.type;
+                section.cond1Value = filter.condition1.value || '';
+                section.cond1ValueTo = filter.condition1.valueTo || '';
+                section.condOperator = filter.operator;
+                if (filter.condition2) {
+                    section.cond2Type = filter.condition2.type;
+                    section.cond2Value = filter.condition2.value || '';
+                    section.cond2ValueTo = filter.condition2.valueTo || '';
+                } else {
+                    section.cond2Value = '';
+                    section.cond2ValueTo = '';
+                }
+                section.hasConditionFilter = true;
+            } else {
+                section.hasConditionFilter = false;
+                // Don't necessarily reset values to avoid flickering if user is typing
+            }
+        }
+        this.cdr.markForCheck();
+    }
+
     // --- Condition Filter Logic ---
 
     onConditionChanged(section: FilterSection) {
-        const hasCond1 = section.cond1Value.trim() !== '' || section.cond1Type === 'blank' || section.cond1Type === 'notBlank';
-        const hasCond2 = section.cond2Value.trim() !== '' || section.cond2Type === 'blank' || section.cond2Type === 'notBlank';
+        const hasCond1 = section.cond1Type === 'blank' || section.cond1Type === 'notBlank' || 
+                         (section.cond1Value.trim() !== '' && (section.cond1Type !== 'inRange' || section.cond1ValueTo.trim() !== ''));
+        const hasCond2 = section.cond2Type === 'blank' || section.cond2Type === 'notBlank' || 
+                         (section.cond2Value.trim() !== '' && (section.cond2Type !== 'inRange' || section.cond2ValueTo.trim() !== ''));
 
         if (!hasCond1 && !hasCond2) {
             section.hasConditionFilter = false;
@@ -317,7 +368,7 @@ export class FilterToolPanelComponent implements OnChanges {
         section.hasConditionFilter = true;
 
         const filter: ColumnConditionFilter = {
-            condition1: { type: section.cond1Type, value: section.cond1Value },
+            condition1: { type: section.cond1Type, value: section.cond1Value, valueTo: section.cond1ValueTo },
             operator: section.condOperator,
             condition2: hasCond2 ? { type: section.cond2Type, value: section.cond2Value, valueTo: section.cond2ValueTo } : undefined
         };
@@ -417,6 +468,7 @@ export class FilterToolPanelComponent implements OnChanges {
             section.cond1Value = '';
             section.cond2Value = '';
             section.cond2ValueTo = '';
+            section.cond1ValueTo = '';
             section.hasConditionFilter = false;
         }
         this.clearAllFilters.emit();
