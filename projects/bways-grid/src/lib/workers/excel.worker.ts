@@ -16,10 +16,11 @@ addEventListener('message', ({ data }) => {
             const rows: any[][] = [];
 
             // 0. Prepend Custom Headers
-            if (options.customHeaders && Array.isArray(options.customHeaders)) {
-                options.customHeaders.forEach((row: any[]) => {
-                    rows.push(row);
-                });
+            const custom = options.customHeaders;
+            if (custom && Array.isArray(custom)) {
+                for (let i = 0; i < custom.length; i++) {
+                    rows.push(custom[i]);
+                }
             }
 
             // 1. Process headers
