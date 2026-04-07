@@ -36,11 +36,11 @@ import { ColumnResizeDirective } from '../../directives/column-resize.directive'
           </div>
         </div>
 
-        <div class="ug-header-filter-icon" (click)="onFilterClick(col, $event)">
+        <div class="ug-header-filter-icon" *ngIf="col.field !== 'ag-Grid-AutoColumn'" (click)="onFilterClick(col, $event)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
         </div>
 
-        <div class="ug-header-menu-icon" (click)="onMenuClick(col, $event)">
+        <div class="ug-header-menu-icon" *ngIf="col.field !== 'ag-Grid-AutoColumn'" (click)="onMenuClick(col, $event)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
         </div>
 

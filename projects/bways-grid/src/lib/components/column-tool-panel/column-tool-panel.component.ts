@@ -10,10 +10,10 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
   imports: [CommonModule, FormsModule, DragDropModule],
   template: `
     <div class="ug-ctp-wrapper" cdkDropListGroup>
-      <!-- Pivot Mode Toggle (Mock) -->
+      <!-- Pivot Mode Toggle -->
       <div class="ug-ctp-pivot-mode">
         <label class="ug-switch">
-          <input type="checkbox" [(ngModel)]="pivotMode" />
+          <input type="checkbox" [ngModel]="pivotMode" (ngModelChange)="onPivotModeToggle($event)" />
           <span class="ug-slider round"></span>
         </label>
         <span>Pivot Mode</span>
@@ -31,7 +31,7 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
           id="colList"
           cdkDropList 
           [cdkDropListData]="displayColumns"
-          [cdkDropListConnectedTo]="['groupList', 'valueList']"
+          [cdkDropListConnectedTo]="['groupList', 'valueList', 'pivotList']"
           (cdkDropListDropped)="onDrop($event)">
           <div 
             class="ug-ctp-item" 
@@ -45,7 +45,7 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
         </div>
       </div>
 
-      <!-- Row Groups (Mock) -->
+      <!-- Row Groups -->
       <div class="ug-ctp-group">
         <div class="ug-ctp-group-header">
            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
@@ -56,7 +56,7 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
           id="groupList"
           cdkDropList 
           [cdkDropListData]="groupColumns" 
-          [cdkDropListConnectedTo]="['colList']"
+          [cdkDropListConnectedTo]="['colList', 'pivotList', 'valueList']"
           (cdkDropListDropped)="onGroupDrop($event)"
           [class.empty]="groupColumns.length === 0">
           <div *ngIf="groupColumns.length === 0">Drag here to set row groups</div>
@@ -64,6 +64,29 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
             <svg class="ug-drag-handle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" cdkDragHandle><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
             <span class="ug-ctp-item-name">{{ col.headerName || col.field }}</span>
             <span class="ug-ctp-remove" (click)="removeGroup(col)" style="margin-left:auto;cursor:pointer;">&times;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pivot Columns -->
+      <div class="ug-ctp-group" *ngIf="pivotMode">
+        <div class="ug-ctp-group-header">
+           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12H3"/></svg>
+           <span>Pivot Columns</span>
+        </div>
+        <div 
+          class="ug-ctp-dropzone" 
+          id="pivotList"
+          cdkDropList 
+          [cdkDropListData]="pivotColumnsInternal" 
+          [cdkDropListConnectedTo]="['colList', 'groupList', 'valueList']"
+          (cdkDropListDropped)="onPivotDrop($event)"
+          [class.empty]="pivotColumnsInternal.length === 0">
+          <div *ngIf="pivotColumnsInternal.length === 0">Drag here to pivot</div>
+          <div class="ug-ctp-item" *ngFor="let col of pivotColumnsInternal" cdkDrag [cdkDragData]="col">
+            <svg class="ug-drag-handle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" cdkDragHandle><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+            <span class="ug-ctp-item-name">{{ col.headerName || col.field }}</span>
+            <span class="ug-ctp-remove" (click)="removePivot(col)" style="margin-left:auto;cursor:pointer;">&times;</span>
           </div>
         </div>
       </div>
@@ -79,7 +102,7 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
           id="valueList"
           cdkDropList 
           [cdkDropListData]="valueColumns" 
-          [cdkDropListConnectedTo]="['colList']"
+          [cdkDropListConnectedTo]="['colList', 'groupList', 'pivotList']"
           (cdkDropListDropped)="onValueDrop($event)"
           [class.empty]="valueColumns.length === 0">
           <div *ngIf="valueColumns.length === 0">Drag here to aggregate</div>
@@ -107,9 +130,9 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
       <div class="ug-ctp-group" style="padding: 15px; text-align: center; border-top: 1px solid #e2e8f0; margin-top: auto;">
         <button 
           style="padding: 10px 16px; width: 100%; background: #2196f3; color: white; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px;"
-          (click)="exportCsvClicked.emit()">
+          (click)="exportExcelClicked.emit()">
           <svg fill="currentColor" width="16" height="16" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-          Export CSV
+          Export Excel
         </button>
       </div>
     </div>
@@ -122,30 +145,52 @@ export class ColumnToolPanelComponent implements OnChanges {
   @Input() columns: UltraGridColumn[] = [];
   @Input() groupModel: string[] = [];
   @Input() valuesModel: ValueColumnModel[] = [];
+  @Input() pivotMode: boolean = false;
+  @Input() pivotColumns: string[] = [];
   @Output() columnsUpdated = new EventEmitter<UltraGridColumn[]>();
   @Output() groupModelChanged = new EventEmitter<string[]>();
   @Output() valuesModelChanged = new EventEmitter<ValueColumnModel[]>();
-  @Output() exportCsvClicked = new EventEmitter<void>();
+  @Output() pivotModeChanged = new EventEmitter<boolean>();
+  @Output() pivotModelChanged = new EventEmitter<string[]>();
+  @Output() exportExcelClicked = new EventEmitter<void>();
 
   displayColumns: UltraGridColumn[] = [];
   groupColumns: UltraGridColumn[] = [];
   valueColumns: ValueColumnModel[] = [];
+  pivotColumnsInternal: UltraGridColumn[] = [];
   searchQuery: string = '';
-  pivotMode = false;
   openDropdownField: string | null = null;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['columns']) {
       this.applySearch();
     }
-    // Reconstruct groupColumns from persisted groupModel (survives tab switches)
+    // Reconstruct groupColumns from persisted groupModel
     if (changes['columns'] || changes['groupModel']) {
       this.rebuildGroupColumns();
     }
-    // Reconstruct valueColumns from persisted valuesModel (survives tab switches)
+    // Reconstruct valueColumns from persisted valuesModel
     if (changes['columns'] || changes['valuesModel']) {
       this.rebuildValueColumns();
     }
+    // Reconstruct pivotColumns from persisted pivotModel
+    if (changes['columns'] || changes['pivotColumns']) {
+      this.rebuildPivotColumns();
+    }
+  }
+
+  onPivotModeToggle(enabled: boolean) {
+    this.pivotModeChanged.emit(enabled);
+  }
+
+  private rebuildPivotColumns() {
+    if (this.pivotColumns.length === 0) {
+      this.pivotColumnsInternal = [];
+      return;
+    }
+    this.pivotColumnsInternal = this.pivotColumns
+      .map(field => this.columns.find(c => c.field === field))
+      .filter((c): c is UltraGridColumn => !!c);
   }
 
   private rebuildGroupColumns() {
@@ -259,6 +304,32 @@ export class ColumnToolPanelComponent implements OnChanges {
     vCol.aggFunc = func;
     this.openDropdownField = null;
     this.emitValuesChange();
+  }
+
+  onPivotDrop(event: CdkDragDrop<UltraGridColumn[]>) {
+    if (event.previousContainer === event.container) {
+      const newPiv = [...this.pivotColumnsInternal];
+      moveItemInArray(newPiv, event.previousIndex, event.currentIndex);
+      this.pivotColumnsInternal = newPiv;
+    } else {
+      const col = event.previousContainer.data[event.previousIndex];
+      // Prevent duplicate
+      if (this.pivotColumnsInternal.find(c => c.field === col.field)) return;
+
+      const newPiv = [...this.pivotColumnsInternal];
+      newPiv.splice(event.currentIndex, 0, col);
+      this.pivotColumnsInternal = newPiv;
+    }
+    this.emitPivotChange();
+  }
+
+  removePivot(col: UltraGridColumn) {
+    this.pivotColumnsInternal = this.pivotColumnsInternal.filter(c => c !== col);
+    this.emitPivotChange();
+  }
+
+  private emitPivotChange() {
+    this.pivotModelChanged.emit(this.pivotColumnsInternal.map(c => c.field));
   }
 
   private emitValuesChange() {

@@ -26,10 +26,14 @@ import { ColumnConditionFilter } from '../../models/filter.model';
                     [columns]="columns"
                     [groupModel]="groupModel"
                     [valuesModel]="valuesModel"
+                    [pivotMode]="pivotMode"
+                    [pivotColumns]="pivotColumns"
                     (columnsUpdated)="onColumnsChanged($event)"
                     (groupModelChanged)="onGroupModelChanged($event)"
                     (valuesModelChanged)="onValuesModelChanged($event)"
-                    (exportCsvClicked)="onExportCsvClicked()">
+                    (pivotModeChanged)="onPivotModeChanged($event)"
+                    (pivotModelChanged)="onPivotModelChanged($event)"
+                    (exportExcelClicked)="onExportExcelClicked()">
                 </ug-column-tool-panel>
 
                 <ug-filter-tool-panel
@@ -74,11 +78,15 @@ export class SideBarComponent {
     @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
     @Input() groupModel: string[] = [];
   @Input() valuesModel: ValueColumnModel[] = [];
+  @Input() pivotMode: boolean = false;
+  @Input() pivotColumns: string[] = [];
 
   @Output() columnsUpdated = new EventEmitter<UltraGridColumn[]>();
   @Output() groupModelUpdated = new EventEmitter<string[]>();
   @Output() valuesModelUpdated = new EventEmitter<ValueColumnModel[]>();
-  @Output() exportCsvClicked = new EventEmitter<void>();
+  @Output() pivotModeUpdated = new EventEmitter<boolean>();
+  @Output() pivotModelUpdated = new EventEmitter<string[]>();
+  @Output() exportExcelClicked = new EventEmitter<void>();
   @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
   @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
   @Output() clearAllFilters = new EventEmitter<void>();
@@ -105,8 +113,8 @@ export class SideBarComponent {
     this.groupModelUpdated.emit(model);
   }
 
-  onExportCsvClicked() {
-    this.exportCsvClicked.emit();
+  onExportExcelClicked() {
+    this.exportExcelClicked.emit();
   }
 
   onFilterApplied(event: { field: string, selected: Set<any> }) {
@@ -123,5 +131,13 @@ export class SideBarComponent {
 
   onValuesModelChanged(model: ValueColumnModel[]) {
     this.valuesModelUpdated.emit(model);
+  }
+
+  onPivotModeChanged(enabled: boolean) {
+    this.pivotModeUpdated.emit(enabled);
+  }
+
+  onPivotModelChanged(model: string[]) {
+    this.pivotModelUpdated.emit(model);
   }
 }

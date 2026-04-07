@@ -12,6 +12,8 @@ export interface UltraGridColumn {
   headerCheckboxSelection?: boolean;
   checkboxSelection?: boolean;
   aggFunc?: 'sum' | 'min' | 'max' | 'count' | 'avg';
+  pivot?: boolean;
+  enableRowGroup?: boolean;
   _leftOffset?: number;
   _rightOffset?: number;
 }

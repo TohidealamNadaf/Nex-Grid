@@ -16,8 +16,8 @@ import { SORTING_WORKER_CODE } from '../../workers/generated/sorting.worker.code
 import { ServerDataSource, GetRowsParams } from '../../datasources/server-datasource.interface';
 import { InfiniteScrollDataSource } from '../../datasources/infinite-scroll.datasource';
 import { GridFlattenerService } from '../../core/grid-flattener.service';
-import { CsvExportService } from '../../services/csv-export.service';
-import { CsvExportOptions } from '../../models/csv-export.model';
+import { ExcelExportService } from '../../services/excel-export.service';
+import { ExcelExportOptions } from '../../workers/excel.worker';
 
 import { HeaderComponent } from '../header/header.component';
 import { RowComponent } from '../row/row.component';
@@ -113,10 +113,14 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         [conditionFilters]="conditionFilters"
         [groupModel]="groupModel"
         [valuesModel]="valuesModel"
+        [pivotMode]="!!config.pivotMode"
+        [pivotColumns]="pivotColumns"
         (columnsUpdated)="onSideBarColumnsUpdated($event)"
         (groupModelUpdated)="onSideBarGroupModelUpdated($event)"
         (valuesModelUpdated)="onValuesModelUpdated($event)"
-        (exportCsvClicked)="exportCsv({ mode: 'visible' })"
+        (pivotModeUpdated)="onSideBarPivotModeUpdated($event)"
+        (pivotModelUpdated)="onSideBarPivotModelUpdated($event)"
+        (exportExcelClicked)="exportExcel({ includeHeaders: true })"
         (filterApplied)="onFilterApplied($event)"
         (conditionFilterChanged)="onConditionFilterChanged($event)"
         (clearAllFilters)="onClearAllFilters()">
@@ -179,9 +183,14 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     visibleColumns: UltraGridColumn[] = [];
     sortModel: { field: string, direction: 'asc' | 'desc' }[] = [];
-    groupModel: string[] = [];
-    valuesModel: ValueColumnModel[] = [];
+    @Input() groupModel: string[] = [];
+    @Input() valuesModel: ValueColumnModel[] = [];
+    @Input() pivotColumns: string[] = [];
     groupStateMap = new Map<string, boolean>();
+
+    private _dynamicPivotColumns: UltraGridColumn[] = []; // Dynamic pillars for pivot mode
+    private _userColumns: UltraGridColumn[] = []; // Backup of original columns
+    private _isRebuildingColumns = false;
 
     _internalDataSource?: InfiniteScrollDataSource<UltraGridRow>;
     _localTreeData: UltraGridNode[] = [];
@@ -229,7 +238,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         private cdr: ChangeDetectorRef,
         private ngZone: NgZone,
         private flattener: GridFlattenerService,
-        private csvExportService: CsvExportService
+        private excelExportService: ExcelExportService
     ) {
         this.isBrowser = isPlatformBrowser(platformId);
         this.initSortingWorker();
@@ -325,6 +334,11 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
                             this._unflattenedTreeData = data.resultTree;
                         }
 
+                        // If pivot mode returned new dynamic columns, update the grid structure
+                        if (data.pivotColumns) {
+                            this.handlePivotColumns(data.pivotColumns);
+                        }
+
                         // Always hydrate the structural tree so group node checkmarks strictly persist across flatten events
                         const hydrateTree = (nodes: UltraGridNode[]): boolean => {
                             let allSelected = true;
@@ -336,6 +350,22 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
                                     const cached = this._mappedRowData[node.id as number];
                                     if (cached) {
                                         node.data = cached.data;
+                                        
+                                        // Re-inject pivot fields lost during worker serialization
+                                        if (this.config.pivotMode && data.pivotColumns && this.pivotColumns.length > 0 && typeof node.data === 'object' && node.data !== null) {
+                                            const primaryPivot = this.pivotColumns[0];
+                                            const rowPivotVal = String(node.data[primaryPivot]);
+                                            const cols = data.pivotColumns;
+                                            for (let j = 0; j < cols.length; j++) {
+                                                const pCol = cols[j];
+                                                if (String(pCol.pivotValue) === rowPivotVal) {
+                                                    node.data[pCol.field] = node.data[pCol.originalField];
+                                                } else {
+                                                    node.data[pCol.field] = null;
+                                                }
+                                            }
+                                        }
+
                                         (node as any).selected = cached.selected;
                                         if (!cached.selected) allSelected = false;
                                     } else {
@@ -381,7 +411,51 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     private updateVisibleColumns() {
-        const temp = this.columns.filter(c => !c.hide);
+        // Source selection: 
+        // 1. If we have dynamic pivot results, use those as the base.
+        // 2. Otherwise, use the standard columns input.
+        let baseColumns = (this.config.pivotMode && this.pivotColumns.length > 0 && this._dynamicPivotColumns.length > 0)
+            ? [...this._dynamicPivotColumns]
+            : [...this.columns];
+
+        // If grouping is active, we MUST HAVE an Auto Group Column at index 0
+        if (this.groupModel.length > 0) {
+            // Find or Create Auto Column
+            let autoCol = baseColumns.find(c => c.field === 'ag-Grid-AutoColumn');
+            
+            // Dynamically set header name based on active group
+            let groupHeaderName = 'Group';
+            if (this.groupModel.length === 1) {
+                const sourceCol = this.columns.find(c => c.field === this.groupModel[0]);
+                if (sourceCol) {
+                    groupHeaderName = sourceCol.headerName || sourceCol.field;
+                }
+            } else if (this.groupModel.length > 1) {
+                groupHeaderName = 'Groups';
+            }
+
+            if (!autoCol) {
+                autoCol = {
+                    field: 'ag-Grid-AutoColumn',
+                    headerName: groupHeaderName,
+                    width: 250,
+                    pinned: 'left',
+                    checkboxSelection: this.hasCheckboxSelection,
+                    headerCheckboxSelection: this.hasHeaderCheckboxSelection
+                };
+                baseColumns.unshift(autoCol);
+            } else {
+                autoCol.headerName = groupHeaderName; // Ensure Name Updates dynamically
+                // Ensure it's at the front and pinned
+                const idx = baseColumns.indexOf(autoCol);
+                baseColumns.splice(idx, 1);
+                baseColumns.unshift(autoCol);
+                autoCol.pinned = 'left';
+            }
+        }
+
+        // Hide columns that are currently inside the group model so we don't display dual columns
+        const temp = baseColumns.filter(c => !c.hide && (c.field === 'ag-Grid-AutoColumn' || !this.groupModel.includes(c.field)));
         const left = temp.filter(c => c.pinned === 'left');
         const right = temp.filter(c => c.pinned === 'right');
         const center = temp.filter(c => !c.pinned);
@@ -400,13 +474,28 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
         this.visibleColumns = [...left, ...center, ...right];
 
-        // Ensure checkbox selection strictly stays on the first visible column, regardless of Drag&Drop swaps
+        // Ensure checkbox selection and header checkbox selection strictly stay on the first visible column 
+        // (which should be the Auto Group Column if grouping is active)
         if (this.visibleColumns.length > 0) {
             this.visibleColumns.forEach((c, index) => {
-                c.checkboxSelection = index === 0 ? this.hasCheckboxSelection : false;
-                c.headerCheckboxSelection = index === 0 ? this.hasHeaderCheckboxSelection : false;
+                if (c.field === 'ag-Grid-AutoColumn') {
+                   c.checkboxSelection = this.hasCheckboxSelection;
+                   c.headerCheckboxSelection = this.hasHeaderCheckboxSelection;
+                } else {
+                   // If it's not the auto-column, and we ARE grouping, it shouldn't have checkboxes
+                   if (this.groupModel.length > 0) {
+                       c.checkboxSelection = false;
+                       c.headerCheckboxSelection = false;
+                   } else {
+                       // Normal mode: first column gets it
+                       c.checkboxSelection = index === 0 ? this.hasCheckboxSelection : false;
+                       c.headerCheckboxSelection = index === 0 ? this.hasHeaderCheckboxSelection : false;
+                   }
+                }
             });
         }
+        
+        this.cdr.markForCheck();
     }
 
     private wrapServerDataSource(source: ServerDataSource): ServerDataSource<UltraGridRow> {
@@ -480,7 +569,9 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
                     groupModel: this.groupModel,
                     groupStateMap: stateMapObj,
                     aggregations: aggregations,
-                    groupIncludeFooter: !!this.config.groupIncludeFooter
+                    groupIncludeFooter: !!this.config.groupIncludeFooter,
+                    pivotMode: !!this.config.pivotMode,
+                    pivotColumns: this.pivotColumns
                 });
                 return;
             } else {
@@ -512,7 +603,18 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     private isNumericColumn(field: string): boolean {
-        // Check up to the first 5 rows to determine if the column contains numeric data
+        // First, check if the field name or its corresponding column header suggests it's a date/time
+        const lowerField = field.toLowerCase();
+        const col = this.columns.find(c => c.field === field);
+        const lowerHeader = col?.headerName?.toLowerCase() || '';
+
+        // If field or header name contains date/time keywords, do not treat as numeric
+        if (lowerField.includes('date') || lowerField.includes('time') || lowerField.includes('ata') ||
+            lowerHeader.includes('date') || lowerHeader.includes('time') || lowerHeader.includes('ata')) {
+            return false;
+        }
+
+        // Check up to the first 20 rows to determine if the column contains numeric data
         const rowsToCheck = Math.min(20, this._unpaginatedLocalData.length);
         if (rowsToCheck === 0) return false;
 
@@ -521,12 +623,17 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         for (let i = 0; i < Math.min(rowsToCheck, this._unpaginatedLocalData.length); i++) {
             const val = this._unpaginatedLocalData[i]?.data?.[field];
             if (val !== undefined && val !== null && val !== '') {
-                const strVal = String(val);
+                const strVal = String(val).trim();
                 // Reject if it contains alphabetic letters (e.g. "User 1" or "101 USD")
                 if (/[a-zA-Z]/.test(strVal)) return false;
 
-                // Remove currency symbols, commas, and spaces, then check if it's a valid number
-                const parsed = Number(strVal.replace(/[^0-9.-]+/g, ''));
+                // Robust numeric parsing: handle accounting format () and various minus signs
+                let isNegative = strVal.startsWith('(') && strVal.endsWith(')');
+                let cleanStr = strVal.replace(/[\u2212\u2013\u2014]/g, '-');
+                if (cleanStr.includes('-')) isNegative = true;
+                cleanStr = cleanStr.replace(/[^0-9.]/g, '');
+
+                const parsed = cleanStr ? Number(cleanStr) : NaN;
                 if (!isNaN(parsed)) {
                     hasNumeric = true;
                 }
@@ -604,34 +711,30 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     /**
-     * Triggers a Web-Worker powered CSV export of the grid data.
-     * @param options Configures whether to export all records or just visible records, as well as CSV formatting.
+     * Triggers a Web-Worker powered Excel export of the grid data.
      */
-    public async exportCsv(options: CsvExportOptions = {}): Promise<void> {
-        const mode = options.mode || 'all';
-        const sourceColumns = options.columnKeys
-            ? this.columns.filter(c => options.columnKeys!.includes(c.field))
-            : this.visibleColumns;
+    public async exportExcel(options: ExcelExportOptions = {}): Promise<void> {
+        const sourceColumns = this.visibleColumns;
 
         let exportData: any[] = [];
 
-        if (mode === 'all') {
-            exportData = this.rowData;
-            if (this.serverDataSource) {
-                console.warn('UltraGrid: "all" export mode is not fully supported with ServerDataSource since all rows are not loaded locally.');
-            }
-        } else {
-            // When grouped, _unpaginatedLocalData only has expanded visible nodes.
-            // We use the full nested _unflattenedTreeData so the export worker can extract all nested rows recursively.
-            exportData = this._unflattenedTreeData && this._unflattenedTreeData.length > 0
-                ? this._unflattenedTreeData
-                : this._unpaginatedLocalData;
-        }
+        // When grouped, _unpaginatedLocalData only has expanded visible nodes.
+        // We use the full nested _unflattenedTreeData so the export worker can extract all nested rows recursively.
+        exportData = this._unflattenedTreeData && this._unflattenedTreeData.length > 0
+            ? this._unflattenedTreeData
+            : this._unpaginatedLocalData;
 
         try {
-            await this.csvExportService.exportDataAsCsv(options, sourceColumns, exportData, this.config);
+            // Merge options from gridConfig if available
+            const finalOptions: any = { ...options };
+            if (this.config.excelExportOptions?.customHeaders) {
+                finalOptions.customHeaders = this.config.excelExportOptions.customHeaders;
+            }
+            console.log('Final Export Options:', finalOptions);
+
+            await this.excelExportService.exportDataAsExcel(finalOptions, sourceColumns, exportData);
         } catch (error) {
-            console.error('UltraGrid CSV Export Failed:', error);
+            console.error('UltraGrid Excel Export Failed:', error);
         }
     }
 
@@ -696,12 +799,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     onSideBarGroupModelUpdated(model: string[]) {
         this.groupModel = model;
-        this.applyLocalData();
-        this.cdr.markForCheck();
-    }
-
-    onValuesModelUpdated(model: ValueColumnModel[]) {
-        this.valuesModel = model;
+        this.updateVisibleColumns();
         this.applyLocalData();
         this.cdr.markForCheck();
     }
@@ -893,6 +991,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             this.groupModel = [...this.groupModel, event.field];
         }
 
+        this.updateVisibleColumns();
         this.applyLocalData();
         this.cdr.markForCheck();
     }
@@ -975,5 +1074,52 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         this.currentPage = 1;
         this.applyLocalData();
         this.cdr.markForCheck();
+    }
+
+    private handlePivotColumns(dynamicPivotCols: any[]) {
+        if (!this.config.pivotMode) {
+            this._dynamicPivotColumns = [];
+            return;
+        }
+        
+        // Transform worker dynamic cols into UltraGridColumn definitions
+        const newPivotCols: UltraGridColumn[] = dynamicPivotCols.map(dc => ({
+            field: dc.field,
+            headerName: dc.headerName,
+            width: 150,
+            sortable: true,
+            aggFunc: dc.aggFunc,
+            headerClass: 'ug-pivot-header'
+        }));
+
+        this._dynamicPivotColumns = newPivotCols;
+        this.updateVisibleColumns();
+    }
+
+    onValuesModelUpdated(model: ValueColumnModel[]) {
+        this.valuesModel = model;
+        if (model.length === 0) {
+            this._dynamicPivotColumns = [];
+            this.updateVisibleColumns();
+        }
+        this.applyLocalData();
+    }
+
+    onSideBarPivotModelUpdated(model: string[]) {
+        this.pivotColumns = model;
+        if (model.length === 0) {
+            this._dynamicPivotColumns = [];
+            this.updateVisibleColumns();
+        }
+        this.applyLocalData();
+    }
+
+    onSideBarPivotModeUpdated(enabled: boolean) {
+        this.config = { ...this.config, pivotMode: enabled };
+        if (!enabled) {
+            this._dynamicPivotColumns = [];
+            this.updateVisibleColumns();
+        }
+        this.applyLocalData();
     }
 }

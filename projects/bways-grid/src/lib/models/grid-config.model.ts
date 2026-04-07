@@ -8,4 +8,9 @@ export interface UltraGridConfig {
     sideBar?: boolean;
     groupIncludeFooter?: boolean;
     statusBar?: boolean;
+    pivotMode?: boolean;
+    pivotColumns?: string[];
+    excelExportOptions?: {
+        customHeaders?: any[][];
+    };
 }

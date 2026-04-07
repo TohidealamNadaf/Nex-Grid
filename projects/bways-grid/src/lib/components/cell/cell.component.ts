@@ -8,12 +8,12 @@ import { UltraGridRow } from '../../models/row.model';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="ug-cell-wrapper" [style.padding-left.px]="isFirstColumn && row.level ? row.level * 20 : 0">
+    <div class="ug-cell-wrapper" [style.padding-left.px]="isAutoGroupColumn && row.level ? row.level * 20 : 0">
       
       <!-- Group Expand/Collapse Caret -->
       <div 
         class="ug-group-caret" 
-        *ngIf="isFirstColumn && isGroup"
+        *ngIf="isAutoGroupColumn && isGroup"
         (click)="onGroupToggleClick($event)">
         <svg *ngIf="groupExpanded" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
         <svg *ngIf="!groupExpanded" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
@@ -23,22 +23,22 @@ import { UltraGridRow } from '../../models/row.model';
         <input type="checkbox" [checked]="isSelected" />
       </div>
       <ng-container *ngIf="column.cellTemplate; else defaultCell">
-        <ng-container *ngTemplateOutlet="column.cellTemplate; context: { $implicit: row?.data, row: row, column: column }"></ng-container>
+        <ng-container *ngTemplateOutlet="column.cellTemplate; context: { $implicit: row.data, row: row, column: column }"></ng-container>
       </ng-container>
       <ng-template #defaultCell>
-        <div class="ug-cell-content" [title]="value">
-          <ng-container *ngIf="isFirstColumn && isGroup">
-            <b>{{ value }}</b>
-            <span class="ug-group-count" *ngIf="row?.type === 'group'">({{ $any(row).childCount || 0 }})</span>
+        <div class="ug-cell-content" [title]="formattedValue">
+          <ng-container *ngIf="isAutoGroupColumn && isGroup">
+            <b>{{ formattedValue }}</b>
+            <span class="ug-group-count" *ngIf="row.type === 'group'">({{ $any(row).childCount || 0 }})</span>
           </ng-container>
           <ng-container *ngIf="isGroupFooter">
-            <b *ngIf="isFirstColumn">
+            <b *ngIf="isAutoGroupColumn">
               {{ $any(row).groupField === 'Grand Total' ? 'Grand Total' : 'Total' }}
             </b>
-            <span *ngIf="!isFirstColumn">{{ formattedFooterValue }}</span>
+            <span *ngIf="!isAutoGroupColumn">{{ formattedValue }}</span>
           </ng-container>
-          <ng-container *ngIf="!(isFirstColumn && isGroup) && !isGroupFooter">
-            {{ value }}
+          <ng-container *ngIf="!(isAutoGroupColumn && (isGroup || isGroupFooter)) && !isGroupFooter">
+            {{ formattedValue }}
           </ng-container>
         </div>
       </ng-template>
@@ -123,21 +123,56 @@ export class CellComponent {
     return !!this.row && this.row.type === 'group-footer';
   }
 
+  get isAutoGroupColumn(): boolean {
+    return this.column.field === 'ag-Grid-AutoColumn';
+  }
+
   get value(): any {
+    if (this.isAutoGroupColumn && (this.isGroup || this.isGroupFooter)) {
+      return (this.row as any).groupKey;
+    }
     return this.row && this.row.data ? this.row.data[this.column.field] : null;
   }
 
-  get formattedFooterValue(): string {
+  get formattedValue(): string {
     const v = this.value;
     if (v == null) return '';
-    if (typeof v === 'number' && isFinite(v)) {
-      return v.toLocaleString();
+
+    // For Group Header or Group Footer in the Auto Column, we show the key directly (State Name, etc.)
+    if (this.isAutoGroupColumn && (this.isGroup || this.isGroupFooter)) {
+      return v;
     }
-    // Try parsing string numbers
-    const num = Number(v);
+
+    // Try parsing as number for formatting (thousands separators, limited decimals)
+    const isNumPrimitive = typeof v === 'number' && isFinite(v);
+
+    // If field or header name suggests it's a date/time, skip numeric formatting
+    const lowerField = this.column.field.toLowerCase();
+    const lowerHeader = this.column.headerName?.toLowerCase() || '';
+    if (lowerField.includes('date') || lowerField.includes('time') || lowerField.includes('ata') ||
+        lowerHeader.includes('date') || lowerHeader.includes('time') || lowerHeader.includes('ata')) {
+        return v;
+    }
+    
+    // Robust parsing for string-numbers
+    let num = NaN;
+    if (isNumPrimitive) {
+        num = v;
+    } else {
+        // Only try to parse if it's not a boolean and looks potentially numeric
+        if (typeof v === 'string' && (v.includes('.') || v.match(/[0-9]/))) {
+             num = Number(v.replace(/[^0-9.-]/g, ''));
+        }
+    }
+
     if (!isNaN(num) && isFinite(num)) {
-      return num.toLocaleString();
+      // Use en-US for standard thousands separators
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
     }
+
     return v;
   }
 

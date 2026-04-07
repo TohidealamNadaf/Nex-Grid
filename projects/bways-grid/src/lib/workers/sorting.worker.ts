@@ -25,6 +25,7 @@ addEventListener('message', (event: MessageEvent) => {
 
     if (action === 'EXECUTE') {
         let processed = cachedRows;
+        const { pivotMode, pivotColumns } = event.data;
 
         // 1. Apply Filtering if present
         if (filterModel && Object.keys(filterModel).length > 0) {
@@ -50,17 +51,26 @@ addEventListener('message', (event: MessageEvent) => {
             processed = applyConditionFilters(processed, conditionFilters);
         }
 
-        // 2. Apply Grouping and Aggregation if present
+        // 2. Apply Pivot logic if enabled
+        let resultAggregations = { ...(aggregations || {}) };
+        let pivotResultColumns: any[] = [];
+
+        if (pivotMode && pivotColumns && pivotColumns.length > 0 && Object.keys(resultAggregations).length > 0) {
+            const { virtualAggrs, dynamicColumns } = handlePivoting(processed, pivotColumns, resultAggregations);
+            resultAggregations = virtualAggrs;
+            pivotResultColumns = dynamicColumns;
+        }
+
+        // 3. Apply Grouping and Aggregation if present
         let resultTree: UltraGridNode[] = processed;
-        const aggs = aggregations || {};
 
         if (groupModel && groupModel.length > 0) {
-            resultTree = buildTree(processed, groupModel, aggs);
+            resultTree = buildTree(processed, groupModel, resultAggregations);
         } else {
             processed.forEach(r => r.level = 0);
         }
 
-        // 3. Apply Recursive Sorting
+        // 4. Apply Recursive Sorting
         if (sortModel && sortModel.length > 0) {
             sortTree(resultTree, sortModel);
         }
@@ -68,9 +78,9 @@ addEventListener('message', (event: MessageEvent) => {
         // Cache the processed tree so toggle operations don't need to rebuild it
         cachedResultTree = resultTree;
 
-        // 4. Compute Grand Total if grouping and footers are enabled
-        if (groupModel && groupModel.length > 0 && event.data.groupIncludeFooter && Object.keys(aggs).length > 0) {
-            const grandTotalData = computeAggregations(processed, aggs);
+        // 5. Compute Grand Total if grouping and footers are enabled
+        if (groupModel && groupModel.length > 0 && event.data.groupIncludeFooter && Object.keys(resultAggregations).length > 0) {
+            const grandTotalData = computeAggregations(processed, resultAggregations);
             const grandTotalNode: UltraGridGroupFooterNode = {
                 id: 'grand-total-footer',
                 type: 'group-footer',
@@ -80,16 +90,16 @@ addEventListener('message', (event: MessageEvent) => {
                 data: grandTotalData
             };
             // Append grand total at the end of the root level resultTree
-            cachedResultTree.push(grandTotalNode as any); // Cast as any to bypass strict type check for now since GroupFooterNode is expected by flattener
+            cachedResultTree.push(grandTotalNode as any);
         }
 
-        // 5. Client-side Flattening
+        // 6. Client-side Flattening
         const flatList = flattenTree(cachedResultTree, groupStateMap || {}, event.data.groupIncludeFooter);
 
         // Strip massive data payloads from leaf nodes before sending full tree back
         const strippedTree = stripTreeData(cachedResultTree);
 
-        postMessage({ flatList, resultTree: strippedTree });
+        postMessage({ flatList, resultTree: strippedTree, pivotColumns: pivotResultColumns });
     }
 });
 
@@ -208,6 +218,33 @@ function nodeIsGroup(node: UltraGridNode): node is UltraGridGroupNode {
     return node.type === 'group';
 }
 
+function parseNumber(val: any): number {
+    if (typeof val === 'number') return val;
+    if (typeof val !== 'string') return val == null ? 0 : Number(val);
+
+    const str = val.trim();
+    if (!str) return 0;
+
+    // 1. Handle accounting format: (123.45) or ($123.45)
+    let isNegative = str.startsWith('(') && str.endsWith(')');
+
+    // 2. Normalize different minus signs to standard hyphen-minus
+    // Standard hyphen-minus: \u002D
+    // Unicode minus sign: \u2212
+    // En dash: \u2013, Em dash: \u2014
+    let cleanStr = str.replace(/[\u2212\u2013\u2014]/g, '-');
+
+    if (cleanStr.includes('-')) isNegative = true;
+
+    // 3. Remove everything except digits and the decimal point
+    cleanStr = cleanStr.replace(/[^0-9.]/g, '');
+
+    const num = cleanStr ? Number(cleanStr) : 0;
+    if (isNaN(num)) return 0;
+
+    return isNegative ? -num : num;
+}
+
 function buildTree(
     leaves: UltraGridLeafNode[],
     groupModel: string[],
@@ -301,19 +338,7 @@ function computeAggregations(
 
             for (const leaf of leaves) {
                 const val = leaf.data ? leaf.data[aggField] : null;
-
-                // Robust numeric parsing: strip currency symbols, commas, spaces
-                let numVal = 0;
-                if (typeof val === 'number') {
-                    numVal = val;
-                } else if (typeof val === 'string') {
-                    const cleanStr = val.replace(/[^0-9.-]+/g, "");
-                    numVal = cleanStr ? Number(cleanStr) : 0;
-                } else if (val != null) {
-                    numVal = Number(val);
-                }
-
-                if (isNaN(numVal)) numVal = 0;
+                const numVal = parseNumber(val);
 
                 if (aggType === 'sum') {
                     aggValue = Number(aggValue) + numVal;
@@ -448,4 +473,54 @@ function evaluateCondition(cellValue: any, condition: { type: string; value?: st
         default:
             return true;
     }
+}
+
+function handlePivoting(rows: UltraGridLeafNode[], pivotCols: string[], originalAggs: any) {
+    const uniqueValues: { [field: string]: Set<any> } = {};
+    pivotCols.forEach((col) => (uniqueValues[col] = new Set()));
+
+    // 1. Discover unique values
+    rows.forEach((row) => {
+        pivotCols.forEach((col) => {
+            const val = row.data[col];
+            if (val != null) uniqueValues[col].add(val);
+        });
+    });
+
+    const virtualAggrs: any = {};
+    const dynamicColumns: any[] = [];
+
+    // For now, we support 1-level pivot for stability
+    const primaryPivot = pivotCols[0];
+    const sortedUniques = Array.from(uniqueValues[primaryPivot]).sort();
+
+    sortedUniques.forEach((pivotVal) => {
+        // Create virtual fields for each original aggregation
+        Object.keys(originalAggs).forEach((aggrField) => {
+            const aggrFunc = originalAggs[aggrField];
+            const virtualField = `pivot_${primaryPivot}_${pivotVal}_${aggrField}`;
+
+            virtualAggrs[virtualField] = aggrFunc;
+
+            // Define the dynamic column for the UI
+            dynamicColumns.push({
+                field: virtualField,
+                headerName: `${pivotVal} (${aggrField})`,
+                pivotValue: pivotVal,
+                originalField: aggrField,
+                isPivotColumn: true
+            });
+
+            // 3. Inject virtual data into leaves
+            rows.forEach((row) => {
+                if (String(row.data[primaryPivot]) === String(pivotVal)) {
+                    row.data[virtualField] = row.data[aggrField];
+                } else {
+                    row.data[virtualField] = null;
+                }
+            });
+        });
+    });
+
+    return { virtualAggrs, dynamicColumns };
 }

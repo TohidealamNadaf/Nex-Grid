@@ -11,7 +11,7 @@ async function buildWorkers() {
         fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     }
 
-    const workerFiles = ['sorting.worker.ts', 'export.worker.ts'];
+    const workerFiles = ['sorting.worker.ts', 'export.worker.ts', 'excel.worker.ts'];
 
     for (const file of workerFiles) {
         const inputPath = path.join(WORKERS_DIR, file);
