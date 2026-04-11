@@ -123,7 +123,9 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         (exportExcelClicked)="exportExcel({ includeHeaders: true })"
         (filterApplied)="onFilterApplied($event)"
         (conditionFilterChanged)="onConditionFilterChanged($event)"
-        (clearAllFilters)="onClearAllFilters()">
+        (clearAllFilters)="onClearAllFilters()"
+        (saveFiltersRequested)="handleSaveFilters()"
+        (filtersImported)="handleImportFilters($event)">
       </ug-side-bar>
 
 
@@ -1121,5 +1123,71 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             this.updateVisibleColumns();
         }
         this.applyLocalData();
+    }
+
+    // --- Save / Import Filters ---
+
+    handleSaveFilters() {
+        const state: any = {
+            activeFilters: {},
+            conditionFilters: {}
+        };
+
+        // Convert Map<string, Set<any>> to Record<string, any[]>
+        if (this.activeFilters.size > 0) {
+            for (const [field, selectedSet] of this.activeFilters.entries()) {
+                state.activeFilters[field] = Array.from(selectedSet);
+            }
+        }
+
+        // Convert Map to Object
+        if (this.conditionFilters.size > 0) {
+            state.conditionFilters = Object.fromEntries(this.conditionFilters);
+        }
+
+        const json = JSON.stringify(state, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `grid-filters-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        
+        URL.revokeObjectURL(url);
+    }
+
+    handleImportFilters(data: any) {
+        if (!data) return;
+        console.log('Importing filters:', data);
+
+        try {
+            // Restore activeFilters (Record -> Map<string, Set>)
+            // Important: We create a NEW Map instance to trigger Output/Input change detection
+            const newActiveFilters = new Map<string, Set<any>>();
+            if (data.activeFilters) {
+                Object.keys(data.activeFilters).forEach(field => {
+                    newActiveFilters.set(field, new Set(data.activeFilters[field]));
+                });
+            }
+            this.activeFilters = newActiveFilters;
+
+            // Restore conditionFilters (Object -> Map)
+            // Important: We create a NEW Map instance to trigger Output/Input change detection
+            if (data.conditionFilters) {
+                this.conditionFilters = new Map(Object.entries(data.conditionFilters));
+            } else {
+                this.conditionFilters = new Map();
+            }
+
+            // Refresh grid
+            this.currentPage = 1;
+            this.applyLocalData();
+            this.cdr.markForCheck();
+            console.log('Filters imported and applied successfully.');
+        } catch (err) {
+            console.error('Error applying imported filters:', err);
+            alert('Error applying filters. Please ensure the file format is correct.');
+        }
     }
 }

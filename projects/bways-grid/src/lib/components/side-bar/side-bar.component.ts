@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ViewEncapsulation } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ViewEncapsulation, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ColumnToolPanelComponent } from '../column-tool-panel/column-tool-panel.component';
 import { FilterToolPanelComponent } from '../filter-tool-panel/filter-tool-panel.component';
@@ -44,7 +44,9 @@ import { ColumnConditionFilter } from '../../models/filter.model';
                     [conditionFilters]="conditionFilters"
                     (filterApplied)="onFilterApplied($event)"
                     (conditionFilterChanged)="onConditionFilterChanged($event)"
-                    (clearAllFilters)="onClearAllFilters()">
+                    (clearAllFilters)="onClearAllFilters()"
+                    (saveFiltersRequested)="saveFiltersRequested.emit()"
+                    (filtersImported)="filtersImported.emit($event)">
                 </ug-filter-tool-panel>
             </div>
         </div>
@@ -90,19 +92,25 @@ export class SideBarComponent {
   @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
   @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
   @Output() clearAllFilters = new EventEmitter<void>();
+  @Output() saveFiltersRequested = new EventEmitter<void>();
+  @Output() filtersImported = new EventEmitter<any>();
 
   activeTab: 'columns' | 'filters' | null = 'columns'; // Open by default for demo parity
+  private cdr = inject(ChangeDetectorRef);
 
   toggleTab(tab: 'columns' | 'filters') {
+    console.log('Sidebar toggleTab requested:', tab, 'Current:', this.activeTab);
     if (this.activeTab === tab) {
       this.activeTab = null;
     } else {
       this.activeTab = tab;
     }
+    this.cdr.markForCheck();
   }
 
   closePanel() {
     this.activeTab = null;
+    this.cdr.markForCheck();
   }
 
   onColumnsChanged(updatedCols: UltraGridColumn[]) {

@@ -68,6 +68,18 @@ interface FilterSection {
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 Clear All
             </button>
+            
+            <div style="flex: 1"></div>
+
+            <button class="ug-ftp-btn" (click)="saveFiltersRequested.emit()" title="Save Filters to JSON">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                Save
+            </button>
+            <button class="ug-ftp-btn" (click)="fileInput.click()" title="Import Filters from JSON">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Import
+            </button>
+            <input #fileInput type="file" accept=".json" style="display: none" (change)="onFileSelected($event)">
         </div>
 
         <!-- Column Filter Sections -->
@@ -178,6 +190,8 @@ export class FilterToolPanelComponent implements OnChanges {
     @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
     @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
     @Output() clearAllFilters = new EventEmitter<void>();
+    @Output() saveFiltersRequested = new EventEmitter<void>();
+    @Output() filtersImported = new EventEmitter<any>();
 
     sections: FilterSection[] = [];
     private _loadedFields = new Set<string>();
@@ -476,5 +490,24 @@ export class FilterToolPanelComponent implements OnChanges {
 
     trackByField(index: number, section: FilterSection): string {
         return section.column.field;
+    }
+
+    onFileSelected(event: any) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const json = JSON.parse(e.target?.result as string);
+                this.filtersImported.emit(json);
+                // Reset input so importing same file again triggers change
+                event.target.value = '';
+            } catch (err) {
+                console.error('Failed to parse filter JSON:', err);
+                alert('Invalid filter file format.');
+            }
+        };
+        reader.readAsText(file);
     }
 }

@@ -13,7 +13,7 @@ export class AppComponent implements OnInit {
   private dataService = inject(Data);
   rowData: any[] = [];
   isLoading: boolean = true;
-  
+
   fromDate: string = '2026-01-01';
   toDate: string = '2026-01-03';
 
@@ -35,7 +35,7 @@ export class AppComponent implements OnInit {
           this.rowData = data;
         }
         if (!this.rowData || this.rowData.length === 0) {
-            this.rowData = this.generateMockData();
+          this.rowData = this.generateMockData();
         }
         this.isLoading = false;
       },
@@ -52,14 +52,14 @@ export class AppComponent implements OnInit {
     const docTypes = ['Credit Note', 'Debit Note', 'Direct Purchase', 'Indirect Purchase'];
     const mock = [];
     for (let i = 0; i < 1000; i++) {
-        mock.push({
-            COBRANCH_NAME: `Branch ${String.fromCharCode(65 + (i % 6))}`,
-            COSTATE_NAME: states[i % states.length],
-            DOC_TYPE: docTypes[i % docTypes.length],
-            PARTY_NAME: `Party ${i + 1}`,
-            AMOUNT: (Math.random() * 50000) - 10000,
-            TRAN_DATE: '2026-02-15'
-        });
+      mock.push({
+        COBRANCH_NAME: `Branch ${String.fromCharCode(65 + (i % 6))}`,
+        COSTATE_NAME: states[i % states.length],
+        DOC_TYPE: docTypes[i % docTypes.length],
+        PARTY_NAME: `Party ${i + 1}`,
+        AMOUNT: (Math.random() * 50000) - 10000,
+        TRAN_DATE: '2026-02-15'
+      });
     }
     return mock;
   }
@@ -82,7 +82,6 @@ export class AppComponent implements OnInit {
     sideBar: true,
     groupIncludeFooter: true,
     statusBar: true,
-    pivotMode: true,
     excelExportOptions: {
       customHeaders: [
         ['ATA FREIGHT LINE LTD.'],
