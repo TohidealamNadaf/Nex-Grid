@@ -12,6 +12,17 @@ bways-grid {
   width: 100%;
   border: 1px solid var(--ug-border-color);
   background-color: var(--ug-bg-color);
+  
+  /* Bways Custom Tech-Stack Watermark Background */
+  background-image: 
+    url("data:image/svg+xml;utf8,<svg viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'><g fill='rgba(0,0,0,0.02)'><path transform='translate(150,150) scale(1.6)' d='M-20 -30c0-10 40-10 40 0v60c0 10-40 10-40 0z M-20 -10c0 10 40 10 40 0 M-20 10c0 10 40 10 40 0'/><path transform='translate(600,250) scale(1.8)' d='M-40 10a30 30 0 0 1 50-10 40 40 0 0 1 30 60h-80a20 20 0 0 1 0-50z'/><g transform='translate(350,550) scale(1.7)'><circle cx='0' cy='-20' r='10'/><circle cx='-30' cy='10' r='8'/><circle cx='30' cy='10' r='8'/><path d='M0 -20l-30 30m30-30l30 30' stroke='rgba(0,0,0,0.02)' stroke-width='4'/></g><path transform='translate(700,700) scale(1.4)' d='M-20 -30c0-10 40-10 40 0v60c0 10-40 10-40 0z M-20 -10c0 10 40 10 40 0 M-20 10c0 10 40 10 40 0'/><path transform='translate(100,600) scale(1.5)' d='M-40 10a30 30 0 0 1 50-10 40 40 0 0 1 30 60h-80a20 20 0 0 1 0-50z'/><g transform='translate(450,100) scale(1.3)'><circle cx='0' cy='-20' r='10'/><circle cx='-30' cy='10' r='8'/><circle cx='30' cy='10' r='8'/><path d='M0 -20l-30 30m30-30l30 30' stroke='rgba(0,0,0,0.02)' stroke-width='4'/></g></g></svg>"),
+    radial-gradient(circle at 10% 20%, #fdf5f5 0%, transparent 60%),
+    radial-gradient(circle at 80% 10%, #eefbf6 0%, transparent 60%),
+    radial-gradient(circle at 50% 80%, #f9f5f0 0%, #f1efe9 100%);
+  background-size: 800px 800px, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+
   box-sizing: border-box;
   font-family: var(--ug-font-family);
   font-size: var(--ug-font-size);
@@ -62,24 +73,25 @@ bways-grid {
   z-index: 1002;
 }
 
-/* Base Theme Variables (AG-Grid Alpine Light equivalent) */
+/* Base Theme Variables (Bways ERP Premium Transparent Theme) */
 .ug-wrapper {
-  --ug-border-color: #dde2eb;
-  --ug-bg-color: #ffffff;
-  --ug-header-bg: #f8f8f8;
-  --ug-header-color: #181d1f;
-  --ug-header-hover-bg: #ececec;
-  --ug-row-bg: #ffffff;
-  --ug-row-hover-bg: #f1f5f9;
-  --ug-row-selected-bg: #dcebf7;
-  --ug-primary-color: #1890ff;
-  /* Ant or Material-like blue used in Checkboxes */
-  --ug-footer-bg: #ffffff;
-  --ug-footer-color: #181d1f;
-  --ug-icon-color: #68686e;
+  --ug-border-color: rgba(221, 226, 235, 0.4);
+  --ug-bg-color: transparent; /* Allow gradient/SVG background to show */
+  --ug-header-bg: rgba(255, 255, 255, 0.25);
+  --ug-header-color: #3f332f;
+  --ug-header-hover-bg: rgba(255, 255, 255, 0.4);
+  --ug-row-bg: rgba(255, 255, 255, 0.15);
+  --ug-row-hover-bg: rgba(216, 48, 24, 0.05); /* Faint #d83018 hover */
+  --ug-row-selected-bg: rgba(216, 48, 24, 0.15); /* Solid #d83018 selection */
+  --ug-primary-color: #d83018; /* User's explicit brand color */
+  --ug-footer-bg: rgba(255, 255, 255, 0.25);
+  --ug-footer-color: #554440;
+  --ug-icon-color: #7b6d69;
   --ug-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
   --ug-font-size: 13px;
-  --ug-header-font-weight: 500;
+  --ug-header-font-weight: 600;
+
+  backdrop-filter: blur(8px); /* Classy glassmorphism overlay */
 }
 
 /* AG-Grid Alpine Dark equivalent */

@@ -16,12 +16,14 @@ export class AppComponent implements OnInit {
 
   fromDate: string = '2026-01-01';
   toDate: string = '2026-01-03';
+  activeRange: string = '';
 
   ngOnInit() {
     this.fetchAtaData();
   }
 
   fetchAtaData() {
+    this.activeRange = ''; // Reset active range when manual search is triggered
     this.isLoading = true;
     // Format YYYY-MM-DD to YYYYMMDD
     const formattedFrom = this.fromDate.replace(/-/g, '');
@@ -45,6 +47,54 @@ export class AppComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  setDateRange(range: '7D' | '1M' | '3M') {
+    this.activeRange = range;
+    const to = new Date();
+    const from = new Date();
+
+    if (range === '7D') {
+      from.setDate(to.getDate() - 7);
+    } else if (range === '1M') {
+      from.setMonth(to.getMonth() - 1);
+    } else if (range === '3M') {
+      from.setMonth(to.getMonth() - 3);
+    }
+
+    this.toDate = this.formatDate(to);
+    this.fromDate = this.formatDate(from);
+
+    // Call data fetch directly since preset was clicked
+    this.isLoading = true;
+    const formattedFrom = this.fromDate.replace(/-/g, '');
+    const formattedTo = this.toDate.replace(/-/g, '');
+
+    this.dataService.getAtaData(formattedFrom, formattedTo).subscribe({
+      next: (data) => {
+        if (Array.isArray(data) && data.length > 0 && Array.isArray(data[0])) {
+          this.rowData = data[0];
+        } else {
+          this.rowData = data;
+        }
+        if (!this.rowData || this.rowData.length === 0) {
+          this.rowData = this.generateMockData();
+        }
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error fetching grid data, using mock data:', err);
+        this.rowData = this.generateMockData();
+        this.isLoading = false;
+      }
+    });
+  }
+
+  private formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private generateMockData(): any[] {
