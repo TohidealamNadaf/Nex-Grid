@@ -82,6 +82,7 @@ export class AppComponent implements OnInit {
     sideBar: true,
     groupIncludeFooter: true,
     statusBar: true,
+    pivotMode: true,
     excelExportOptions: {
       customHeaders: [
         ['ATA FREIGHT LINE LTD.'],
