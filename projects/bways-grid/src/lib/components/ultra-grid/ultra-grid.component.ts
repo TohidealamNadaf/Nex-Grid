@@ -128,8 +128,10 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         (filtersImported)="handleImportFilters($event)">
       </ug-side-bar>
 
+    </div>
 
-      <ug-header-menu
+    <!-- Floating overlays rendered OUTSIDE .ug-wrapper to avoid backdrop-filter containing block -->
+    <ug-header-menu
         [column]="activeMenuColumn"
         [isOpen]="isMenuOpen"
         [position]="menuPosition"
@@ -159,8 +161,6 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
           (closePanel)="isChooseColumnsOpen = false">
         </ug-choose-columns>
       </div>
-
-    </div>
   `,
     styleUrls: ['./ultra-grid.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,

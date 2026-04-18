@@ -3,6 +3,25 @@ bways-grid {
   display: block;
   height: 100%;
   width: 100%;
+
+  /* Base Theme Variables (Bways ERP Premium Transparent Theme) */
+  /* Defined on the host so they cascade to BOTH .ug-wrapper AND floating overlays */
+  --ug-border-color: rgba(221, 226, 235, 0.4);
+  --ug-bg-color: transparent; /* Allow gradient/SVG background to show */
+  --ug-header-bg: rgba(255, 255, 255, 0.25);
+  --ug-header-color: #3f332f;
+  --ug-header-hover-bg: rgba(255, 255, 255, 0.4);
+  --ug-row-bg: rgba(255, 255, 255, 0.15);
+  --ug-row-hover-bg: rgba(216, 48, 24, 0.05); /* Faint #d83018 hover */
+  --ug-row-selected-bg: rgba(216, 48, 24, 0.15); /* Solid #d83018 selection */
+  --ug-primary-color: #d83018; /* User's explicit brand color */
+  --ug-panel-bg: #ffffff; /* Solid background for floating menus, filters, sidebars */
+  --ug-footer-bg: rgba(255, 255, 255, 0.25);
+  --ug-footer-color: #554440;
+  --ug-icon-color: #7b6d69;
+  --ug-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --ug-font-size: 13px;
+  --ug-header-font-weight: 600;
 }
 
 .ug-wrapper {
@@ -28,6 +47,8 @@ bways-grid {
   font-size: var(--ug-font-size);
   color: var(--ug-header-color);
   overflow: hidden;
+
+  backdrop-filter: blur(8px); /* Classy glassmorphism overlay — kept here, NOT on host */
 }
 
 .ug-main {
@@ -73,29 +94,8 @@ bways-grid {
   z-index: 1002;
 }
 
-/* Base Theme Variables (Bways ERP Premium Transparent Theme) */
-.ug-wrapper {
-  --ug-border-color: rgba(221, 226, 235, 0.4);
-  --ug-bg-color: transparent; /* Allow gradient/SVG background to show */
-  --ug-header-bg: rgba(255, 255, 255, 0.25);
-  --ug-header-color: #3f332f;
-  --ug-header-hover-bg: rgba(255, 255, 255, 0.4);
-  --ug-row-bg: rgba(255, 255, 255, 0.15);
-  --ug-row-hover-bg: rgba(216, 48, 24, 0.05); /* Faint #d83018 hover */
-  --ug-row-selected-bg: rgba(216, 48, 24, 0.15); /* Solid #d83018 selection */
-  --ug-primary-color: #d83018; /* User's explicit brand color */
-  --ug-footer-bg: rgba(255, 255, 255, 0.25);
-  --ug-footer-color: #554440;
-  --ug-icon-color: #7b6d69;
-  --ug-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  --ug-font-size: 13px;
-  --ug-header-font-weight: 600;
-
-  backdrop-filter: blur(8px); /* Classy glassmorphism overlay */
-}
-
 /* AG-Grid Alpine Dark equivalent */
-.ug-wrapper.ag-theme-alpine-dark {
+bways-grid.ag-theme-alpine-dark {
   --ug-border-color: #334155;
   --ug-bg-color: #1e293b;
   --ug-header-bg: #0f172a;

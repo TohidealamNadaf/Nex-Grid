@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "node projects/bways-grid/scripts/build-workers.js && ng build bways-grid",
+    "build": "node projects/bways-grid/scripts/build-workers.js && ng build bways-grid && ng build demo",
     "watch": "ng build bways-grid --watch --configuration development",
     "test": "ng test",
     "serve:ssr:demo": "node dist/demo/server/server.mjs"

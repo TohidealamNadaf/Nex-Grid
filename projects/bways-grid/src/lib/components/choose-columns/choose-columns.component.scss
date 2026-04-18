@@ -1,7 +1,7 @@
 .ug-choose-columns-panel {
     display: flex;
     flex-direction: column;
-    background-color: var(--ug-bg-color);
+    background-color: var(--ug-panel-bg);
     border: 1px solid var(--ug-border-color);
     border-radius: 4px;
     box-shadow: 0 4px 12px -1px rgb(0 0 0 / 0.15), 0 2px 8px -2px rgb(0 0 0 / 0.1);
@@ -64,7 +64,7 @@
     border-radius: 4px;
     font-family: inherit;
     font-size: inherit;
-    background-color: var(--ug-bg-color);
+    background-color: var(--ug-panel-bg);
     color: var(--ug-color);
 }
 
@@ -121,7 +121,7 @@
 /* Drag drop styles */
 .cdk-drag-preview {
     box-sizing: border-box;
-    background-color: var(--ug-bg-color);
+    background-color: var(--ug-panel-bg);
     border: 1px solid var(--ug-primary-color);
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
     display: flex;
