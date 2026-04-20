@@ -41,6 +41,7 @@
             <button class="preset-btn" [class.active]="activeRange === '7D'" (click)="setDateRange('7D')">7D</button>
             <button class="preset-btn" [class.active]="activeRange === '1M'" (click)="setDateRange('1M')">1M</button>
             <button class="preset-btn" [class.active]="activeRange === '3M'" (click)="setDateRange('3M')">3M</button>
+            <button class="preset-btn" [class.active]="activeRange === '6M'" (click)="setDateRange('6M')">6M</button>
           </div>
         </div>
       </div>
@@ -69,6 +70,23 @@
     </div>
     }
 
+    @if (errorMessage && !isLoading) {
+    <div
+      style="position: absolute; inset: 0; background: rgba(255, 255, 255, 0.95); display: flex; align-items: center; justify-content: center; z-index: 50; flex-direction: column; gap: 16px; padding: 40px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d83018" stroke-width="1.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span style="font-size: 16px; font-weight: 600; color: #374151; text-align: center;">{{ errorMessage }}</span>
+      <button (click)="fetchAtaData()"
+        style="margin-top: 8px; padding: 10px 24px; background: linear-gradient(135deg, #b02a15, #d83018); border: none; border-radius: 8px; color: white; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(216,48,24,0.3); transition: transform 0.15s; font-family: inherit;">
+        Retry
+      </button>
+    </div>
+    }
+
     <bways-grid #grid [columns]="columns" [rowData]="rowData" [config]="gridConfig" [pagination]="true" [pageSize]="25"
       [groupModel]="rowGroups" [pivotColumns]="pivotCols" [valuesModel]="values">
     </bways-grid>
@@ -83,20 +101,21 @@
   }
 
   .preset-btn {
-    border: none; 
-    background: transparent; 
-    font-size: 12px; 
-    font-weight: 600; 
-    color: #9ca3af; 
-    padding: 4px 10px; 
-    cursor: pointer; 
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9ca3af;
+    padding: 4px 10px;
+    cursor: pointer;
     border-radius: 4px;
     transition: all 0.2s;
   }
+
   .preset-btn.active {
     background: white;
     color: #4b5563;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   }
 
   .loader-spinner {

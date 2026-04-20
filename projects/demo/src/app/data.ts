@@ -15,7 +15,7 @@ export class Data {
       'x-company-unique': 'DEFAULT'
     });
 
-    return this.http.get<any[]>(`http://192.168.1.156:4000/public/ATA/?chrFromDate=${fromDate}&chrToDate=${toDate}`, { headers })
+    return this.http.get<any[]>(`https://bways.compservtech.com/testmacheasyapi/public/ATA/?chrFromDate=${fromDate}&chrToDate=${toDate}`, { headers })
       .pipe(
         timeout(60000), // Enforce a 60-second timeout to prevent SSR hangs
         catchError(err => throwError(() => err))

@@ -13,6 +13,7 @@ export class AppComponent implements OnInit {
   private dataService = inject(Data);
   rowData: any[] = [];
   isLoading: boolean = true;
+  errorMessage: string = '';
 
   fromDate: string = '2026-01-01';
   toDate: string = '2026-01-03';
@@ -25,6 +26,7 @@ export class AppComponent implements OnInit {
   fetchAtaData() {
     this.activeRange = ''; // Reset active range when manual search is triggered
     this.isLoading = true;
+    this.errorMessage = '';
     // Format YYYY-MM-DD to YYYYMMDD
     const formattedFrom = this.fromDate.replace(/-/g, '');
     const formattedTo = this.toDate.replace(/-/g, '');
@@ -37,19 +39,21 @@ export class AppComponent implements OnInit {
           this.rowData = data;
         }
         if (!this.rowData || this.rowData.length === 0) {
-          this.rowData = this.generateMockData();
+          this.rowData = [];
+          this.errorMessage = 'No data found for the selected date range.';
         }
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Error fetching grid data, using mock data:', err);
-        this.rowData = this.generateMockData();
+        console.error('Error fetching grid data:', err);
+        this.rowData = [];
+        this.errorMessage = 'Failed to connect to server. Please check if the API server is running.';
         this.isLoading = false;
       }
     });
   }
 
-  setDateRange(range: '7D' | '1M' | '3M') {
+  setDateRange(range: '7D' | '1M' | '3M' | '6M') {
     this.activeRange = range;
     const to = new Date();
     const from = new Date();
@@ -60,6 +64,9 @@ export class AppComponent implements OnInit {
       from.setMonth(to.getMonth() - 1);
     } else if (range === '3M') {
       from.setMonth(to.getMonth() - 3);
+    }
+    else if (range === '6M') {
+      from.setMonth(to.getMonth() - 6);
     }
 
     this.toDate = this.formatDate(to);
@@ -78,13 +85,15 @@ export class AppComponent implements OnInit {
           this.rowData = data;
         }
         if (!this.rowData || this.rowData.length === 0) {
-          this.rowData = this.generateMockData();
+          this.rowData = [];
+          this.errorMessage = 'No data found for the selected date range.';
         }
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Error fetching grid data, using mock data:', err);
-        this.rowData = this.generateMockData();
+        console.error('Error fetching grid data:', err);
+        this.rowData = [];
+        this.errorMessage = 'Failed to connect to server. Please check if the API server is running.';
         this.isLoading = false;
       }
     });
@@ -97,22 +106,7 @@ export class AppComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
-  private generateMockData(): any[] {
-    const states = ['Maharashtra', 'Tamil Nadu', 'Gujarat', 'Delhi', 'Karnataka', 'Haryana'];
-    const docTypes = ['Credit Note', 'Debit Note', 'Direct Purchase', 'Indirect Purchase'];
-    const mock = [];
-    for (let i = 0; i < 1000; i++) {
-      mock.push({
-        COBRANCH_NAME: `Branch ${String.fromCharCode(65 + (i % 6))}`,
-        COSTATE_NAME: states[i % states.length],
-        DOC_TYPE: docTypes[i % docTypes.length],
-        PARTY_NAME: `Party ${i + 1}`,
-        AMOUNT: (Math.random() * 50000) - 10000,
-        TRAN_DATE: '2026-02-15'
-      });
-    }
-    return mock;
-  }
+
 
   columns: UltraGridColumn[] = [
     { field: 'COBRANCH_NAME', headerName: 'Branch', width: 150, headerCheckboxSelection: true, checkboxSelection: true, enableRowGroup: true },
