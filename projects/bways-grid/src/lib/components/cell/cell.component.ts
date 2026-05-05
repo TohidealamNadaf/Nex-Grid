@@ -52,7 +52,7 @@ import { UltraGridRow } from '../../models/row.model';
       overflow: hidden;
       text-overflow: ellipsis;
       flex-shrink: 0;
-      flex-grow: 1;
+      flex-grow: 0;
       white-space: nowrap;
       box-sizing: border-box;
       height: 100%;

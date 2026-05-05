@@ -24,33 +24,43 @@ export class AppComponent implements OnInit {
   }
 
   fetchAtaData() {
-    this.activeRange = ''; // Reset active range when manual search is triggered
+    this.activeRange = '';
     this.isLoading = true;
     this.errorMessage = '';
-    // Format YYYY-MM-DD to YYYYMMDD
-    const formattedFrom = this.fromDate.replace(/-/g, '');
-    const formattedTo = this.toDate.replace(/-/g, '');
 
-    this.dataService.getAtaData(formattedFrom, formattedTo).subscribe({
-      next: (data) => {
-        if (Array.isArray(data) && data.length > 0 && Array.isArray(data[0])) {
-          this.rowData = data[0];
-        } else {
-          this.rowData = data;
-        }
-        if (!this.rowData || this.rowData.length === 0) {
-          this.rowData = [];
-          this.errorMessage = 'No data found for the selected date range.';
-        }
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error fetching grid data:', err);
-        this.rowData = [];
-        this.errorMessage = 'Failed to connect to server. Please check if the API server is running.';
-        this.isLoading = false;
-      }
+    // Fallback demo data with 15 columns
+    this.rowData = [
+      'Account wise Purchase Invoice Cash/Bank/Employee',
+      'Account wise Purchase Invoice Credit',
+      'Account wise Purchase Invoice Import',
+      'Labour Purchase Account wise',
+      'Labour Purchase Invoice against Order',
+      'Labour Purchase without Order',
+      'Product wise Purchase Invoice Cash/Bank/Employee',
+      'Product wise Purchase Invoice Credit',
+      'Purchase Invoice against Domestic Order',
+      'Purchase Invoice against Import Order'
+    ].map((name, i) => {
+      const row: any = { 
+        Data: name, 
+        Description: `Detailed description for ${name}`,
+        Col3: `Val ${i}-3`,
+        Col4: `Val ${i}-4`,
+        Col5: `Val ${i}-5`,
+        Col6: `Val ${i}-6`,
+        Col7: `Val ${i}-7`,
+        Col8: `Val ${i}-8`,
+        Col9: `Val ${i}-9`,
+        Col10: `Val ${i}-10`,
+        Col11: `Val ${i}-11`,
+        Col12: `Val ${i}-12`,
+        Col13: `Val ${i}-13`,
+        Col14: `Val ${i}-14`,
+        Col15: `Val ${i}-15`
+      };
+      return row;
     });
+    this.isLoading = false;
   }
 
   setDateRange(range: '7D' | '1M' | '3M' | '6M') {
@@ -73,30 +83,7 @@ export class AppComponent implements OnInit {
     this.fromDate = this.formatDate(from);
 
     // Call data fetch directly since preset was clicked
-    this.isLoading = true;
-    const formattedFrom = this.fromDate.replace(/-/g, '');
-    const formattedTo = this.toDate.replace(/-/g, '');
-
-    this.dataService.getAtaData(formattedFrom, formattedTo).subscribe({
-      next: (data) => {
-        if (Array.isArray(data) && data.length > 0 && Array.isArray(data[0])) {
-          this.rowData = data[0];
-        } else {
-          this.rowData = data;
-        }
-        if (!this.rowData || this.rowData.length === 0) {
-          this.rowData = [];
-          this.errorMessage = 'No data found for the selected date range.';
-        }
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error fetching grid data:', err);
-        this.rowData = [];
-        this.errorMessage = 'Failed to connect to server. Please check if the API server is running.';
-        this.isLoading = false;
-      }
-    });
+    this.fetchAtaData();
   }
 
   private formatDate(date: Date): string {
@@ -109,12 +96,21 @@ export class AppComponent implements OnInit {
 
 
   columns: UltraGridColumn[] = [
-    { field: 'COBRANCH_NAME', headerName: 'Branch', width: 150, headerCheckboxSelection: true, checkboxSelection: true, enableRowGroup: true },
-    { field: 'COSTATE_NAME', headerName: 'State', width: 150, enableRowGroup: true },
-    { field: 'DOC_TYPE', headerName: 'Doc Type', width: 150, pivot: true, enableRowGroup: true },
-    { field: 'PARTY_NAME', headerName: 'Party Name', width: 300 },
-    { field: 'AMOUNT', headerName: 'Amount', width: 150, aggFunc: 'sum' },
-    { field: 'TRAN_DATE', headerName: 'Transaction Date', width: 150, pivot: true }
+    { field: 'Data', headerName: 'Data', width: 300, headerCheckboxSelection: true, checkboxSelection: true },
+    { field: 'Description', headerName: 'Description', width: 300 },
+    { field: 'Col3', headerName: 'Column 3', width: 150 },
+    { field: 'Col4', headerName: 'Column 4', width: 150 },
+    { field: 'Col5', headerName: 'Column 5', width: 150 },
+    { field: 'Col6', headerName: 'Column 6', width: 150 },
+    { field: 'Col7', headerName: 'Column 7', width: 150 },
+    { field: 'Col8', headerName: 'Column 8', width: 150 },
+    { field: 'Col9', headerName: 'Column 9', width: 150 },
+    { field: 'Col10', headerName: 'Column 10', width: 150 },
+    { field: 'Col11', headerName: 'Column 11', width: 150 },
+    { field: 'Col12', headerName: 'Column 12', width: 150 },
+    { field: 'Col13', headerName: 'Column 13', width: 150 },
+    { field: 'Col14', headerName: 'Column 14', width: 150 },
+    { field: 'Col15', headerName: 'Column 15', width: 150 }
   ];
 
   gridConfig: UltraGridConfig = {
@@ -124,21 +120,31 @@ export class AppComponent implements OnInit {
     multiSort: true,
     rowSelection: 'multiple',
     sideBar: true,
-    groupIncludeFooter: true,
+    groupIncludeFooter: false,
     statusBar: true,
-    pivotMode: true,
-    excelExportOptions: {
-      customHeaders: [
-        ['ATA FREIGHT LINE LTD.'],
-        ['Report: ATA Transaction Summary'],
-        ['Date: ' + new Date().toLocaleDateString()],
-        [''] // Spacer row
-      ]
-    }
+    pivotMode: false
   };
 
   // Pre-configure some state for verification
   rowGroups: string[] = [];
   pivotCols: string[] = [];
   values: ValueColumnModel[] = [];
+
+  // Track selected data
+  selectedData: any[] = [];
+
+  onSelectionChanged(selectedRows: any[]) {
+    this.selectedData = selectedRows;
+  }
+
+  proceedNext() {
+    if (this.selectedData.length === 0) {
+      alert('Please select at least one row before proceeding.');
+      return;
+    }
+
+    console.log('--- FETCHING NEXT DATA FOR SELECTED ROWS ---');
+    console.log(this.selectedData);
+    alert(`Successfully captured ${this.selectedData.length} selected rows!\n\nOpen your browser console to see the exact data that would be sent to your backend API.`);
+  }
 }

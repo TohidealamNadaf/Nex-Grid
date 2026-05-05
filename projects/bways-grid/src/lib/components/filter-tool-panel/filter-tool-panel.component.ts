@@ -71,15 +71,15 @@ interface FilterSection {
             
             <div style="flex: 1"></div>
 
-            <button class="ug-ftp-btn" (click)="saveFiltersRequested.emit()" title="Save Filters to JSON">
+            <button class="ug-ftp-btn" (click)="onSaveReportPrompt()" title="Save Filters as Report">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                 Save
             </button>
-            <button class="ug-ftp-btn" (click)="fileInput.click()" title="Import Filters from JSON">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                Import
-            </button>
-            <input #fileInput type="file" accept=".json" style="display: none" (change)="onFileSelected($event)">
+            
+            <select class="ug-ftp-toolbar-select" (change)="onLoadReportSelected($event)" title="Load Saved Report">
+                 <option value="" disabled selected>Load</option>
+                 <option *ngFor="let name of savedReportNames" [value]="name">{{ name }}</option>
+            </select>
         </div>
 
         <!-- Column Filter Sections -->
@@ -186,12 +186,13 @@ export class FilterToolPanelComponent implements OnChanges {
     @Input() rowData: any[] = [];
     @Input() activeFilters: Map<string, Set<any>> = new Map();
     @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
+    @Input() savedReportNames: string[] = [];
 
     @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
     @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
     @Output() clearAllFilters = new EventEmitter<void>();
-    @Output() saveFiltersRequested = new EventEmitter<void>();
-    @Output() filtersImported = new EventEmitter<any>();
+    @Output() saveReportRequested = new EventEmitter<string>();
+    @Output() loadReportRequested = new EventEmitter<string>();
 
     sections: FilterSection[] = [];
     private _loadedFields = new Set<string>();
@@ -368,10 +369,10 @@ export class FilterToolPanelComponent implements OnChanges {
     // --- Condition Filter Logic ---
 
     onConditionChanged(section: FilterSection) {
-        const hasCond1 = section.cond1Type === 'blank' || section.cond1Type === 'notBlank' || 
-                         (section.cond1Value.trim() !== '' && (section.cond1Type !== 'inRange' || section.cond1ValueTo.trim() !== ''));
-        const hasCond2 = section.cond2Type === 'blank' || section.cond2Type === 'notBlank' || 
-                         (section.cond2Value.trim() !== '' && (section.cond2Type !== 'inRange' || section.cond2ValueTo.trim() !== ''));
+        const hasCond1 = section.cond1Type === 'blank' || section.cond1Type === 'notBlank' ||
+            (section.cond1Value.trim() !== '' && (section.cond1Type !== 'inRange' || section.cond1ValueTo.trim() !== ''));
+        const hasCond2 = section.cond2Type === 'blank' || section.cond2Type === 'notBlank' ||
+            (section.cond2Value.trim() !== '' && (section.cond2Type !== 'inRange' || section.cond2ValueTo.trim() !== ''));
 
         if (!hasCond1 && !hasCond2) {
             section.hasConditionFilter = false;
@@ -492,22 +493,19 @@ export class FilterToolPanelComponent implements OnChanges {
         return section.column.field;
     }
 
-    onFileSelected(event: any) {
-        const file = event.target.files?.[0];
-        if (!file) return;
+    onSaveReportPrompt() {
+        const name = prompt('Enter a name for this report:');
+        if (name && name.trim()) {
+            this.saveReportRequested.emit(name.trim());
+        }
+    }
 
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const json = JSON.parse(e.target?.result as string);
-                this.filtersImported.emit(json);
-                // Reset input so importing same file again triggers change
-                event.target.value = '';
-            } catch (err) {
-                console.error('Failed to parse filter JSON:', err);
-                alert('Invalid filter file format.');
-            }
-        };
-        reader.readAsText(file);
+    onLoadReportSelected(event: Event) {
+        const select = event.target as HTMLSelectElement;
+        const name = select.value;
+        if (name) {
+            this.loadReportRequested.emit(name);
+            select.value = ''; // Reset so it can be re-selected if needed
+        }
     }
 }

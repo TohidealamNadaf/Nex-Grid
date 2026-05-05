@@ -11,7 +11,7 @@ import { CellComponent } from '../cell/cell.component';
   template: `
     <div class="ug-row-cells">
       <ug-cell 
-        *ngFor="let col of columns; let isFirst = first; trackBy: trackByField"
+        *ngFor="let col of columns; let isFirst = first; let isLast = last; trackBy: trackByField"
         [column]="col"
         [row]="row"
         [isSelected]="$any(row)?.selected"
@@ -25,7 +25,8 @@ import { CellComponent } from '../cell/cell.component';
         [class.ug-pinned-left]="col.pinned === 'left'"
         [class.ug-pinned-right]="col.pinned === 'right'"
         [style.left.px]="col._leftOffset"
-        [style.right.px]="col._rightOffset">
+        [style.right.px]="col._rightOffset"
+        [style.flex-grow]="isLast ? 1 : 0">
       </ug-cell>
     </div>
   `,

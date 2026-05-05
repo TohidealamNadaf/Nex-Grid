@@ -1,7 +1,7 @@
 import {
     Component, Input, Output, EventEmitter, ChangeDetectionStrategy,
     ViewEncapsulation, PLATFORM_ID, Inject, OnInit, OnDestroy, OnChanges, SimpleChanges,
-    ChangeDetectorRef, NgZone
+    ChangeDetectorRef, NgZone, ViewChild, ElementRef
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
@@ -46,6 +46,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
       
       <div class="ug-main">
         <ug-header
+          #headerComponent
           [columns]="visibleColumns"
           [sortModel]="sortModel"
           [isAllSelected]="isAllSelected"
@@ -60,8 +61,10 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         <div class="ug-body">
           <ng-container *ngIf="isBrowser; else ssrPlaceholder">
             <cdk-virtual-scroll-viewport 
+              #viewport
               [itemSize]="rowHeight" 
-              class="ug-viewport">
+              class="ug-viewport"
+              (scroll)="onViewportScroll()">
               
               <ug-row
                 *cdkVirtualFor="let row of _internalDataSource || renderedLocalData; let i = index; trackBy: trackByRowId"
@@ -115,6 +118,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         [valuesModel]="valuesModel"
         [pivotMode]="!!config.pivotMode"
         [pivotColumns]="pivotColumns"
+        [savedReportNames]="savedReportNames"
         (columnsUpdated)="onSideBarColumnsUpdated($event)"
         (groupModelUpdated)="onSideBarGroupModelUpdated($event)"
         (valuesModelUpdated)="onValuesModelUpdated($event)"
@@ -124,8 +128,8 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         (filterApplied)="onFilterApplied($event)"
         (conditionFilterChanged)="onConditionFilterChanged($event)"
         (clearAllFilters)="onClearAllFilters()"
-        (saveFiltersRequested)="handleSaveFilters()"
-        (filtersImported)="handleImportFilters($event)">
+        (saveReportRequested)="handleSaveReport($event)"
+        (loadReportRequested)="handleLoadReport($event)">
       </ug-side-bar>
 
     </div>
@@ -168,6 +172,10 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
 })
 export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     private _workerInitialized = false;
+
+    @ViewChild('headerComponent', { read: ElementRef }) headerElement?: ElementRef;
+    @ViewChild('viewport') viewport?: CdkVirtualScrollViewport;
+
     @Input() columns: UltraGridColumn[] = [];
     @Input() rowData: any[] = [];
     @Input() serverDataSource?: ServerDataSource;
@@ -180,6 +188,12 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     @Output() rowClicked = new EventEmitter<UltraGridRow>();
     @Output() sortChanged = new EventEmitter<{ field: string, direction: 'asc' | 'desc' | null }[]>();
+    @Output() selectionChanged = new EventEmitter<any[]>();
+
+    public getSelectedRows(): any[] {
+        if (!this._mappedRowData) return [];
+        return this._mappedRowData.filter(row => (row as any).selected).map(row => row.data);
+    }
 
     isBrowser: boolean;
 
@@ -222,6 +236,8 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     isChooseColumnsOpen = false;
     chooseColumnsPosition = { x: 0, y: 0 };
+    
+    savedReportNames: string[] = [];
 
     private destroy$ = new Subject<void>();
     private sortingWorker?: Worker;
@@ -260,6 +276,10 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             } else {
                 this.fetchServerPage(1);
             }
+        }
+        
+        if (this.isBrowser) {
+            this.loadSavedReportNames();
         }
     }
 
@@ -793,6 +813,13 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         this.cdr.markForCheck();
     }
 
+    onViewportScroll() {
+        if (this.viewport && this.headerElement) {
+            const scrollLeft = this.viewport.elementRef.nativeElement.scrollLeft;
+            this.headerElement.nativeElement.scrollLeft = scrollLeft;
+        }
+    }
+
     onSideBarColumnsUpdated(cols: UltraGridColumn[]) {
         this.columns = cols;
         this.updateVisibleColumns();
@@ -842,6 +869,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
         this.selectionVersion++;
         this.cdr.markForCheck();
+        this.selectionChanged.emit(this.getSelectedRows());
     }
 
     onPageSizeChanged(size: number) {
@@ -926,6 +954,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         this.selectionVersion++;
         this.rowClicked.emit(row);
         this.cdr.markForCheck();
+        this.selectionChanged.emit(this.getSelectedRows());
     }
 
     getPlaceholderRow(index: number): UltraGridRow {
@@ -943,7 +972,13 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     onHeaderMenuClicked(event: { column: UltraGridColumn, event: MouseEvent }) {
         this.activeMenuColumn = event.column;
-        this.menuPosition = { x: event.event.clientX, y: event.event.clientY };
+        let x = event.event.clientX;
+        const y = event.event.clientY;
+        const panelWidth = 250;
+        if (typeof window !== 'undefined' && (x + panelWidth > window.innerWidth)) {
+            x = Math.max(0, window.innerWidth - panelWidth - 20);
+        }
+        this.menuPosition = { x, y };
         this.isMenuOpen = true;
         this.cdr.markForCheck();
     }
@@ -1001,7 +1036,13 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     onMenuChooseColumns() {
         this.isChooseColumnsOpen = true;
         // Position it slightly shifted from the menu icon
-        this.chooseColumnsPosition = { x: this.menuPosition.x + 20, y: this.menuPosition.y + 20 };
+        let x = this.menuPosition.x + 20;
+        const y = this.menuPosition.y + 20;
+        const panelWidth = 250;
+        if (typeof window !== 'undefined' && (x + panelWidth > window.innerWidth)) {
+            x = Math.max(0, window.innerWidth - panelWidth - 20);
+        }
+        this.chooseColumnsPosition = { x, y };
         this.isMenuOpen = false;
         this.cdr.markForCheck();
     }
@@ -1021,7 +1062,13 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     onHeaderFilterClicked(event: { column: UltraGridColumn, event: MouseEvent }) {
         this.activeFilterColumn = event.column;
-        this.filterPosition = { x: event.event.clientX, y: event.event.clientY };
+        let x = event.event.clientX;
+        const y = event.event.clientY;
+        const panelWidth = 300;
+        if (typeof window !== 'undefined' && (x + panelWidth > window.innerWidth)) {
+            x = Math.max(0, window.innerWidth - panelWidth - 20);
+        }
+        this.filterPosition = { x, y };
         this.isFilterOpen = true;
 
         // Calculate unique values based on un-paginated / un-filtered raw data
@@ -1125,9 +1172,23 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         this.applyLocalData();
     }
 
-    // --- Save / Import Filters ---
+    // --- Save / Import Filters natively to LocalStorage ---
 
-    handleSaveFilters() {
+    private loadSavedReportNames() {
+        if (!this.isBrowser) return;
+        try {
+            const stored = localStorage.getItem('ug-saved-reports');
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                this.savedReportNames = Object.keys(parsed);
+                this.cdr.markForCheck();
+            }
+        } catch(e) {}
+    }
+
+    handleSaveReport(reportName: string) {
+        if (!reportName) return;
+
         const state: any = {
             activeFilters: {},
             conditionFilters: {}
@@ -1145,22 +1206,39 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             state.conditionFilters = Object.fromEntries(this.conditionFilters);
         }
 
-        const json = JSON.stringify(state, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `grid-filters-${new Date().toISOString().slice(0, 10)}.json`;
-        link.click();
-        
-        URL.revokeObjectURL(url);
+        if (this.isBrowser) {
+            try {
+                const stored = localStorage.getItem('ug-saved-reports');
+                const reports = stored ? JSON.parse(stored) : {};
+                reports[reportName] = state;
+                localStorage.setItem('ug-saved-reports', JSON.stringify(reports));
+                this.loadSavedReportNames();
+                console.log(`Report '${reportName}' saved successfully locally.`);
+            } catch (err) {
+                console.error('Failed to save report locally.', err);
+            }
+        }
     }
 
-    handleImportFilters(data: any) {
-        if (!data) return;
-        console.log('Importing filters:', data);
+    handleLoadReport(reportName: string) {
+        if (!reportName || !this.isBrowser) return;
 
+        try {
+            const stored = localStorage.getItem('ug-saved-reports');
+            if (stored) {
+                const reports = JSON.parse(stored);
+                const data = reports[reportName];
+                if (data) {
+                    this.applyImportedFilters(data);
+                }
+            }
+        } catch (err) {
+            console.error('Error loading report locally.', err);
+        }
+    }
+
+    private applyImportedFilters(data: any) {
+        if (!data) return;
         try {
             // Restore activeFilters (Record -> Map<string, Set>)
             // Important: We create a NEW Map instance to trigger Output/Input change detection
@@ -1173,7 +1251,6 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             this.activeFilters = newActiveFilters;
 
             // Restore conditionFilters (Object -> Map)
-            // Important: We create a NEW Map instance to trigger Output/Input change detection
             if (data.conditionFilters) {
                 this.conditionFilters = new Map(Object.entries(data.conditionFilters));
             } else {
@@ -1184,10 +1261,10 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             this.currentPage = 1;
             this.applyLocalData();
             this.cdr.markForCheck();
-            console.log('Filters imported and applied successfully.');
+            console.log('Filters loaded and applied successfully.');
         } catch (err) {
-            console.error('Error applying imported filters:', err);
-            alert('Error applying filters. Please ensure the file format is correct.');
+            console.error('Error applying loaded filters:', err);
+            alert('Error loading report. Please ensure local storage data is not corrupted.');
         }
     }
 }

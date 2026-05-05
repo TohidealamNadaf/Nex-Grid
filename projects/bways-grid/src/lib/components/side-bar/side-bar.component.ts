@@ -42,11 +42,12 @@ import { ColumnConditionFilter } from '../../models/filter.model';
                     [rowData]="rowData"
                     [activeFilters]="activeFilters"
                     [conditionFilters]="conditionFilters"
+                    [savedReportNames]="savedReportNames"
                     (filterApplied)="onFilterApplied($event)"
                     (conditionFilterChanged)="onConditionFilterChanged($event)"
                     (clearAllFilters)="onClearAllFilters()"
-                    (saveFiltersRequested)="saveFiltersRequested.emit()"
-                    (filtersImported)="filtersImported.emit($event)">
+                    (saveReportRequested)="saveReportRequested.emit($event)"
+                    (loadReportRequested)="loadReportRequested.emit($event)">
                 </ug-filter-tool-panel>
             </div>
         </div>
@@ -82,6 +83,7 @@ export class SideBarComponent {
   @Input() valuesModel: ValueColumnModel[] = [];
   @Input() pivotMode: boolean = false;
   @Input() pivotColumns: string[] = [];
+  @Input() savedReportNames: string[] = [];
 
   @Output() columnsUpdated = new EventEmitter<UltraGridColumn[]>();
   @Output() groupModelUpdated = new EventEmitter<string[]>();
@@ -92,8 +94,8 @@ export class SideBarComponent {
   @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
   @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
   @Output() clearAllFilters = new EventEmitter<void>();
-  @Output() saveFiltersRequested = new EventEmitter<void>();
-  @Output() filtersImported = new EventEmitter<any>();
+  @Output() saveReportRequested = new EventEmitter<string>();
+  @Output() loadReportRequested = new EventEmitter<string>();
 
   activeTab: 'columns' | 'filters' | null = 'columns'; // Open by default for demo parity
   private cdr = inject(ChangeDetectorRef);

@@ -50,6 +50,25 @@
     margin-left: auto;
 }
 
+.ug-ftp-toolbar-select {
+    padding: 3px 6px;
+    border: 1px solid var(--ug-border-color);
+    border-radius: 3px;
+    background: var(--ug-bg-color);
+    color: var(--ug-header-color);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.15s ease;
+    max-width: 120px;
+}
+
+.ug-ftp-toolbar-select:hover {
+    border-color: var(--ug-primary-color);
+}
+
+
 /* --- Sections Container --- */
 .ug-ftp-sections {
     flex: 1;

@@ -57,6 +57,12 @@
       </button>
     </div>
 
+    <!-- Right Side Actions -->
+    <button (click)="proceedNext()"
+      style="height: 38px; padding: 0 20px; background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; box-shadow: 0 2px 5px rgba(16,185,129,0.3); transition: transform 0.1s; display: flex; align-items: center; gap: 8px;">
+      Proceed Next
+      <span style="background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 12px; font-size: 12px;">{{ selectedData.length }} Selected</span>
+    </button>
   </div>
 
   <div class="grid-wrapper"
@@ -88,7 +94,7 @@
     }
 
     <bways-grid #grid [columns]="columns" [rowData]="rowData" [config]="gridConfig" [pagination]="true" [pageSize]="25"
-      [groupModel]="rowGroups" [pivotColumns]="pivotCols" [valuesModel]="values">
+      [groupModel]="rowGroups" [pivotColumns]="pivotCols" [valuesModel]="values" (selectionChanged)="onSelectionChanged($event)">
     </bways-grid>
   </div>
 </div>

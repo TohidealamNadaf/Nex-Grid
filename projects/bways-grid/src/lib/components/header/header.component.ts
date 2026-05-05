@@ -22,6 +22,7 @@ import { ColumnResizeDirective } from '../../directives/column-resize.directive'
         [class.ug-pinned-right]="col.pinned === 'right'"
         [style.left.px]="col._leftOffset"
         [style.right.px]="col._rightOffset"
+        [style.flex-grow]="isLast ? 1 : 0"
       >
         <div class="ug-header-checkbox" *ngIf="col.headerCheckboxSelection" (click)="onHeaderCheckboxClick($event)">
            <input type="checkbox" [checked]="isAllSelected" />
@@ -67,6 +68,7 @@ import { ColumnResizeDirective } from '../../directives/column-resize.directive'
       z-index: 10;
       color: var(--ug-header-color);
       font-weight: var(--ug-header-font-weight);
+      overflow: hidden;
     }
     .ug-header-row {
       display: inline-flex;
@@ -83,7 +85,7 @@ import { ColumnResizeDirective } from '../../directives/column-resize.directive'
       background-color: var(--ug-header-bg);
       transition: background-color 0.2s;
       flex-shrink: 0;
-      flex-grow: 1;
+      flex-grow: 0; /* Default to 0, overridden by inline style for last column */
     }
     .ug-header-cell:hover {
       background-color: var(--ug-header-hover-bg);
