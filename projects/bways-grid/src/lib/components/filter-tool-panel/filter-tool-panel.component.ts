@@ -75,11 +75,11 @@ interface FilterSection {
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                 Save
             </button>
-            
-            <select class="ug-ftp-toolbar-select" (change)="onLoadReportSelected($event)" title="Load Saved Report">
-                 <option value="" disabled selected>Load</option>
-                 <option *ngFor="let name of savedReportNames" [value]="name">{{ name }}</option>
-            </select>
+
+            <button class="ug-ftp-btn" (click)="onImportReport()" title="Import Saved Report">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Import
+            </button>
         </div>
 
         <!-- Column Filter Sections -->
@@ -186,13 +186,12 @@ export class FilterToolPanelComponent implements OnChanges {
     @Input() rowData: any[] = [];
     @Input() activeFilters: Map<string, Set<any>> = new Map();
     @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
-    @Input() savedReportNames: string[] = [];
 
     @Output() filterApplied = new EventEmitter<{ field: string, selected: Set<any> }>();
     @Output() conditionFilterChanged = new EventEmitter<{ field: string, filter: ColumnConditionFilter | null }>();
     @Output() clearAllFilters = new EventEmitter<void>();
-    @Output() saveReportRequested = new EventEmitter<string>();
-    @Output() loadReportRequested = new EventEmitter<string>();
+    @Output() saveReportRequested = new EventEmitter<any>();
+    @Output() importReportRequested = new EventEmitter<any>();
 
     sections: FilterSection[] = [];
     private _loadedFields = new Set<string>();
@@ -496,16 +495,47 @@ export class FilterToolPanelComponent implements OnChanges {
     onSaveReportPrompt() {
         const name = prompt('Enter a name for this report:');
         if (name && name.trim()) {
-            this.saveReportRequested.emit(name.trim());
+            const reportObj: any = {
+                reportName: name.trim(),
+                activeFilters: {} as Record<string, any[]>,
+                conditionFilters: {} as Record<string, ColumnConditionFilter>
+            };
+
+            // Convert Map<string, Set<any>> to Record<string, any[]>
+            if (this.activeFilters.size > 0) {
+                for (const [field, selectedSet] of this.activeFilters.entries()) {
+                    reportObj.activeFilters[field] = Array.from(selectedSet);
+                }
+            }
+
+            // Convert Map to Object
+            if (this.conditionFilters.size > 0) {
+                reportObj.conditionFilters = Object.fromEntries(this.conditionFilters);
+            }
+
+            this.saveReportRequested.emit(reportObj);
         }
     }
 
-    onLoadReportSelected(event: Event) {
-        const select = event.target as HTMLSelectElement;
-        const name = select.value;
-        if (name) {
-            this.loadReportRequested.emit(name);
-            select.value = ''; // Reset so it can be re-selected if needed
-        }
+    onImportReport() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        input.onchange = (event: any) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e: any) => {
+                try {
+                    const reportData = JSON.parse(e.target.result);
+                    this.importReportRequested.emit(reportData);
+                } catch (err) {
+                    alert('Invalid JSON file. Please select a valid report file.');
+                    console.error('Failed to parse imported report JSON:', err);
+                }
+            };
+            reader.readAsText(file);
+        };
+        input.click();
     }
 }

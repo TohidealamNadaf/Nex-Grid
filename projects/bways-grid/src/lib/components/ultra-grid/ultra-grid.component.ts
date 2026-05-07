@@ -109,8 +109,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
       </div>
 
       <ug-side-bar 
-        *ngIf="config.sideBar" 
-        [activeTab]="config.sideBarDefaultTab || null"
+        *ngIf="config.sideBar"
         [columns]="columns" 
         [rowData]="rowData"
         [activeFilters]="activeFilters"
@@ -119,7 +118,6 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         [valuesModel]="valuesModel"
         [pivotMode]="!!config.pivotMode"
         [pivotColumns]="pivotColumns"
-        [savedReportNames]="savedReportNames"
         (columnsUpdated)="onSideBarColumnsUpdated($event)"
         (groupModelUpdated)="onSideBarGroupModelUpdated($event)"
         (valuesModelUpdated)="onValuesModelUpdated($event)"
@@ -130,7 +128,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         (conditionFilterChanged)="onConditionFilterChanged($event)"
         (clearAllFilters)="onClearAllFilters()"
         (saveReportRequested)="handleSaveReport($event)"
-        (loadReportRequested)="handleLoadReport($event)">
+        (importReportRequested)="handleImportReport($event)">
       </ug-side-bar>
 
     </div>
@@ -191,6 +189,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     @Output() rowClicked = new EventEmitter<UltraGridRow>();
     @Output() sortChanged = new EventEmitter<{ field: string, direction: 'asc' | 'desc' | null }[]>();
     @Output() selectionChanged = new EventEmitter<any[]>();
+    @Output() reportSaved = new EventEmitter<any>();
 
     public getSelectedRows(): any[] {
         if (!this._mappedRowData) return [];
@@ -238,8 +237,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     isChooseColumnsOpen = false;
     chooseColumnsPosition = { x: 0, y: 0 };
-    
-    savedReportNames: string[] = [];
+
 
     private destroy$ = new Subject<void>();
     private sortingWorker?: Worker;
@@ -279,10 +277,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
                 this.fetchServerPage(1);
             }
         }
-        
-        if (this.isBrowser) {
-            this.loadSavedReportNames();
-        }
+
     }
 
     get selectedRowsCount() {
@@ -1174,69 +1169,20 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
         this.applyLocalData();
     }
 
-    // --- Save / Import Filters natively to LocalStorage ---
+    // --- Save / Import Filters ---
 
-    private loadSavedReportNames() {
-        if (!this.isBrowser) return;
-        try {
-            const stored = localStorage.getItem('ug-saved-reports');
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                this.savedReportNames = Object.keys(parsed);
-                this.cdr.markForCheck();
-            }
-        } catch(e) {}
+    handleSaveReport(reportObj: any) {
+        if (!reportObj) return;
+        console.log('=== SAVED REPORT OBJECT ===');
+        console.log(JSON.stringify(reportObj, null, 2));
+        console.log('=== END REPORT OBJECT ===');
+        this.reportSaved.emit(reportObj);
     }
 
-    handleSaveReport(reportName: string) {
-        if (!reportName) return;
-
-        const state: any = {
-            activeFilters: {},
-            conditionFilters: {}
-        };
-
-        // Convert Map<string, Set<any>> to Record<string, any[]>
-        if (this.activeFilters.size > 0) {
-            for (const [field, selectedSet] of this.activeFilters.entries()) {
-                state.activeFilters[field] = Array.from(selectedSet);
-            }
-        }
-
-        // Convert Map to Object
-        if (this.conditionFilters.size > 0) {
-            state.conditionFilters = Object.fromEntries(this.conditionFilters);
-        }
-
-        if (this.isBrowser) {
-            try {
-                const stored = localStorage.getItem('ug-saved-reports');
-                const reports = stored ? JSON.parse(stored) : {};
-                reports[reportName] = state;
-                localStorage.setItem('ug-saved-reports', JSON.stringify(reports));
-                this.loadSavedReportNames();
-                console.log(`Report '${reportName}' saved successfully locally.`);
-            } catch (err) {
-                console.error('Failed to save report locally.', err);
-            }
-        }
-    }
-
-    handleLoadReport(reportName: string) {
-        if (!reportName || !this.isBrowser) return;
-
-        try {
-            const stored = localStorage.getItem('ug-saved-reports');
-            if (stored) {
-                const reports = JSON.parse(stored);
-                const data = reports[reportName];
-                if (data) {
-                    this.applyImportedFilters(data);
-                }
-            }
-        } catch (err) {
-            console.error('Error loading report locally.', err);
-        }
+    handleImportReport(reportData: any) {
+        if (!reportData) return;
+        console.log('Importing report:', reportData.reportName || 'unnamed');
+        this.applyImportedFilters(reportData);
     }
 
     private applyImportedFilters(data: any) {
@@ -1263,10 +1209,10 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             this.currentPage = 1;
             this.applyLocalData();
             this.cdr.markForCheck();
-            console.log('Filters loaded and applied successfully.');
+            console.log('Filters imported and applied successfully.');
         } catch (err) {
-            console.error('Error applying loaded filters:', err);
-            alert('Error loading report. Please ensure local storage data is not corrupted.');
+            console.error('Error applying imported filters:', err);
+            alert('Error importing report. Please ensure the JSON file is valid.');
         }
     }
 }
