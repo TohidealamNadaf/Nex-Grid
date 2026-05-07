@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ViewEncapsulation, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ViewEncapsulation, ChangeDetectorRef, inject, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ColumnToolPanelComponent } from '../column-tool-panel/column-tool-panel.component';
 import { FilterToolPanelComponent } from '../filter-tool-panel/filter-tool-panel.component';
@@ -74,12 +74,12 @@ import { ColumnConditionFilter } from '../../models/filter.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None
 })
-export class SideBarComponent {
+export class SideBarComponent implements OnChanges {
   @Input() columns: UltraGridColumn[] = [];
-    @Input() rowData: any[] = [];
-    @Input() activeFilters: Map<string, Set<any>> = new Map();
-    @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
-    @Input() groupModel: string[] = [];
+  @Input() rowData: any[] = [];
+  @Input() activeFilters: Map<string, Set<any>> = new Map();
+  @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
+  @Input() groupModel: string[] = [];
   @Input() valuesModel: ValueColumnModel[] = [];
   @Input() pivotMode: boolean = false;
   @Input() pivotColumns: string[] = [];
@@ -97,8 +97,18 @@ export class SideBarComponent {
   @Output() saveReportRequested = new EventEmitter<string>();
   @Output() loadReportRequested = new EventEmitter<string>();
 
-  activeTab: 'columns' | 'filters' | null = 'columns'; // Open by default for demo parity
+  @Input() activeTab: 'columns' | 'filters' | null = null;
   private cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    console.log('SideBarComponent initialized. activeTab:', this.activeTab);
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['activeTab']) {
+      console.log('SideBarComponent activeTab changed to:', this.activeTab);
+    }
+  }
 
   toggleTab(tab: 'columns' | 'filters') {
     console.log('Sidebar toggleTab requested:', tab, 'Current:', this.activeTab);

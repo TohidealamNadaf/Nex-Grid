@@ -6,6 +6,7 @@ export interface UltraGridConfig {
     multiSort?: boolean;
     rowSelection?: 'single' | 'multiple';
     sideBar?: boolean;
+    sideBarDefaultTab?: 'columns' | 'filters' | null;
     groupIncludeFooter?: boolean;
     statusBar?: boolean;
     pivotMode?: boolean;

@@ -110,6 +110,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
 
       <ug-side-bar 
         *ngIf="config.sideBar" 
+        [activeTab]="config.sideBarDefaultTab || null"
         [columns]="columns" 
         [rowData]="rowData"
         [activeFilters]="activeFilters"
@@ -181,7 +182,8 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     @Input() serverDataSource?: ServerDataSource;
     @Input() config: UltraGridConfig = {
         rowHeight: 40,
-        theme: 'ag-theme-alpine'
+        theme: 'ag-theme-alpine',
+        sideBarDefaultTab: null
     };
     @Input() pagination: boolean = false;
     @Input() pageSize: number = 100;
