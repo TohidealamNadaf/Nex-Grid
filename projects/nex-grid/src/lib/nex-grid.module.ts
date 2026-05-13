@@ -36,4 +36,4 @@ const COMPONENTS = [
         SideBarComponent
     ]
 })
-export class BwaysGridModule { }
+export class NexGridModule { }

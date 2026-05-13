@@ -1,15 +1,15 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'lib-bways-grid',
+  selector: 'lib-nex-grid',
   imports: [],
   template: `
     <p>
-      bways-grid works!
+      nex-grid works!
     </p>
   `,
   styles: ``
 })
-export class BwaysGridComponent {
+export class NexGridComponent {
 
 }

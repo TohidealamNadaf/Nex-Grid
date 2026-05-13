@@ -28,7 +28,7 @@ import { HeaderFilterComponent } from '../header-filter/header-filter.component'
 import { SideBarComponent } from '../side-bar/side-bar.component';
 
 @Component({
-    selector: 'bways-grid',
+    selector: 'nex-grid',
     standalone: true,
     imports: [
         CommonModule,
@@ -114,6 +114,7 @@ import { SideBarComponent } from '../side-bar/side-bar.component';
         [rowData]="rowData"
         [activeFilters]="activeFilters"
         [conditionFilters]="conditionFilters"
+        [toolPanels]="config.sideBarToolPanels"
         [groupModel]="groupModel"
         [valuesModel]="valuesModel"
         [pivotMode]="!!config.pivotMode"
@@ -208,6 +209,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     private _dynamicPivotColumns: UltraGridColumn[] = []; // Dynamic pillars for pivot mode
     private _userColumns: UltraGridColumn[] = []; // Backup of original columns
     private _isRebuildingColumns = false;
+    private _autoColumnWidth: number = 250;
 
     _internalDataSource?: InfiniteScrollDataSource<UltraGridRow>;
     _localTreeData: UltraGridNode[] = [];
@@ -230,10 +232,16 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     activeFilterUniqueValues: any[] = [];
 
     // Tracks active filters per column: fieldName -> Set of checked values
-    activeFilters: Map<string, Set<any>> = new Map();
+    @Input() activeFilters: Map<string, Set<any>> = new Map();
 
     // Tracks condition-based filters per column
-    conditionFilters: Map<string, ColumnConditionFilter> = new Map();
+    @Input() conditionFilters: Map<string, ColumnConditionFilter> = new Map();
+
+    /**
+     * Input to apply filters via a JSON object or string.
+     * Expected format: { activeFilters: Record<string, any[]>, conditionFilters: Record<string, ColumnConditionFilter> }
+     */
+    @Input() filterModel: any;
 
     isChooseColumnsOpen = false;
     chooseColumnsPosition = { x: 0, y: 0 };
@@ -300,8 +308,6 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
                 this.sortingWorker.postMessage({ action: 'INIT', rows: this._mappedRowData });
             }
 
-            // We do not immediately `applyLocalData()` here anymore if we have a worker,
-            // because INIT needs to finish first. If no worker, we apply directly.
             if (!this.sortingWorker) {
                 this.applyLocalData();
             }
@@ -309,6 +315,15 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             if (!this.isBrowser) {
                 this.ssrData = this.renderedLocalData.slice(0, 50);
             }
+        }
+
+        // If filters are changed from outside (e.g. loading a report), refresh the grid
+        if (changes['activeFilters'] || changes['conditionFilters']) {
+            this.applyLocalData();
+        }
+
+        if (changes['filterModel'] && this.filterModel) {
+            this.applyImportedFilters(this.filterModel);
         }
     }
 
@@ -457,7 +472,7 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
                 autoCol = {
                     field: 'ag-Grid-AutoColumn',
                     headerName: groupHeaderName,
-                    width: 250,
+                    width: this._autoColumnWidth,
                     pinned: 'left',
                     checkboxSelection: this.hasCheckboxSelection,
                     headerCheckboxSelection: this.hasHeaderCheckboxSelection
@@ -831,6 +846,13 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     onColumnResized(event: { field: string, width: number }) {
+        if (event.field === 'ag-Grid-AutoColumn') {
+            this._autoColumnWidth = event.width;
+            this.updateVisibleColumns();
+            this.cdr.markForCheck();
+            return;
+        }
+
         const col = this.columns.find(c => c.field === event.field);
         if (col) {
             col.width = event.width;
@@ -1187,20 +1209,31 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
 
     private applyImportedFilters(data: any) {
         if (!data) return;
+
+        let parsedData = data;
+        if (typeof data === 'string') {
+            try {
+                parsedData = JSON.parse(data);
+            } catch (err) {
+                console.error('Error parsing filter JSON string:', err);
+                return;
+            }
+        }
+
         try {
             // Restore activeFilters (Record -> Map<string, Set>)
             // Important: We create a NEW Map instance to trigger Output/Input change detection
             const newActiveFilters = new Map<string, Set<any>>();
-            if (data.activeFilters) {
-                Object.keys(data.activeFilters).forEach(field => {
-                    newActiveFilters.set(field, new Set(data.activeFilters[field]));
+            if (parsedData.activeFilters) {
+                Object.keys(parsedData.activeFilters).forEach(field => {
+                    newActiveFilters.set(field, new Set(parsedData.activeFilters[field]));
                 });
             }
             this.activeFilters = newActiveFilters;
 
             // Restore conditionFilters (Object -> Map)
-            if (data.conditionFilters) {
-                this.conditionFilters = new Map(Object.entries(data.conditionFilters));
+            if (parsedData.conditionFilters) {
+                this.conditionFilters = new Map(Object.entries(parsedData.conditionFilters));
             } else {
                 this.conditionFilters = new Map();
             }
@@ -1212,7 +1245,6 @@ export class UltraGridComponent implements OnInit, OnDestroy, OnChanges {
             console.log('Filters imported and applied successfully.');
         } catch (err) {
             console.error('Error applying imported filters:', err);
-            alert('Error importing report. Please ensure the JSON file is valid.');
         }
     }
 }

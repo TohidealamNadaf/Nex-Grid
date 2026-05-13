@@ -1,7 +1,7 @@
 /*
- * Public API Surface of bways-grid
+ * Public API Surface of nex-grid
  */
-export * from './lib/bways-grid.module';
+export * from './lib/nex-grid.module';
 export * from './lib/components/ultra-grid/ultra-grid.component';
 export * from './lib/components/header/header.component';
 export * from './lib/components/row/row.component';

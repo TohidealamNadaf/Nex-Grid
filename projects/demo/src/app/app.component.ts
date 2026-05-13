@@ -1,12 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BwaysGridModule, UltraGridColumn, UltraGridConfig, ValueColumnModel } from 'bways-grid';
+import { NexGridModule, UltraGridColumn, UltraGridConfig, ValueColumnModel } from 'nex-grid';
 import { Data } from './data';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [BwaysGridModule, FormsModule],
+  imports: [NexGridModule, FormsModule],
   templateUrl: './app.component.html'
 })
 export class AppComponent implements OnInit {

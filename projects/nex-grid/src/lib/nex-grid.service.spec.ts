@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { BwaysGridService } from './bways-grid.service';
+import { NexGridService } from './nex-grid.service';
 
-describe('BwaysGridService', () => {
-  let service: BwaysGridService;
+describe('NexGridService', () => {
+  let service: NexGridService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(BwaysGridService);
+    service = TestBed.inject(NexGridService);
   });
 
   it('should be created', () => {

@@ -1,4 +1,4 @@
-# bways-grid
+# nex-grid
 
 A highly optimized, extreme scale enterprise Angular Data Grid clone designed for rendering 1,000,000+ rows smoothly with Server-Side-Rendering (SSR) support. Built completely from scratch using Angular CDK.
 
@@ -12,23 +12,23 @@ A highly optimized, extreme scale enterprise Angular Data Grid clone designed fo
 
 ## Installation
 \`\`\`bash
-npm install bways-grid @angular/cdk
+npm install nex-grid @angular/cdk
 \`\`\`
 
 ## Quick Start
 Import the module or standalone component:
 \`\`\`typescript
-import { BwaysGridModule, UltraGridColumn } from 'bways-grid';
+import { NexGridModule, UltraGridColumn } from 'nex-grid';
 
 @Component({
   standalone: true,
-  imports: [BwaysGridModule],
+  imports: [NexGridModule],
   template: \`
     <div style="height: 600px;">
-      <bways-grid
+      <nex-grid
         [columns]="columns"
         [rowData]="rowData">
-      </bways-grid>
+      </nex-grid>
     </div>
   \`
 })
@@ -43,11 +43,11 @@ export class AppComponent {
 
 ## Publishing to NPM
 \`\`\`bash
-# Build the library (outputs to dist/bways-grid)
-ng build bways-grid
+# Build the library (outputs to dist/nex-grid)
+ng build nex-grid
 
 # Publish
-cd dist/bways-grid
+cd dist/nex-grid
 npm login
 npm publish --access public
 \`\`\`
@@ -69,8 +69,8 @@ export class AppComponent implements OnInit {
 \`\`\`
 Template:
 \`\`\`html
-<bways-grid
+<nex-grid
   [columns]="columns"
   [serverDataSource]="serverDataSource">
-</bways-grid>
+</nex-grid>
 \`\`\`

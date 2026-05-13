@@ -66,13 +66,23 @@ import { CellComponent } from '../cell/cell.component';
       position: sticky;
       z-index: 1;
       border-right: 1px solid var(--ug-border-color);
-      background-color: inherit;
+      background-color: var(--ug-pinned-row-bg, var(--ug-row-bg));
+      backdrop-filter: var(--ug-pinned-blur, none);
     }
     ug-cell.ug-pinned-right {
       position: sticky;
       z-index: 1;
       border-left: 1px solid var(--ug-border-color);
-      background-color: inherit;
+      background-color: var(--ug-pinned-row-bg, var(--ug-row-bg));
+      backdrop-filter: var(--ug-pinned-blur, none);
+    }
+    ug-row:hover ug-cell.ug-pinned-left,
+    ug-row:hover ug-cell.ug-pinned-right {
+      background-color: var(--ug-pinned-row-hover-bg, var(--ug-row-hover-bg));
+    }
+    ug-row.ug-row-selected ug-cell.ug-pinned-left,
+    ug-row.ug-row-selected ug-cell.ug-pinned-right {
+      background-color: var(--ug-pinned-row-selected-bg, var(--ug-row-selected-bg));
     }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -26,6 +26,11 @@ import { UltraGridColumn, ValueColumnModel } from '../../models/column.model';
           <input type="text" placeholder="Search..." [(ngModel)]="searchQuery" (ngModelChange)="applySearch()" />
         </div>
 
+        <div class="ug-ctp-select-all" style="padding: 8px 12px; border-bottom: 1px solid var(--ug-border-color, #e2e8f0); display: flex; align-items: center; gap: 8px; cursor: pointer;" (click)="toggleAllColumns()">
+          <input type="checkbox" [checked]="isAllColumnsSelected()" [indeterminate]="isSomeColumnsSelected() && !isAllColumnsSelected()" style="pointer-events: none;" />
+          <span style="font-weight: 500; font-size: 13px;">Select All</span>
+        </div>
+
         <div 
           class="ug-ctp-list" 
           id="colList"
@@ -229,6 +234,30 @@ export class ColumnToolPanelComponent implements OnChanges {
       newCols[realIdx] = { ...newCols[realIdx], hide: !newCols[realIdx].hide };
       this.columnsUpdated.emit(newCols);
     }
+  }
+
+  isAllColumnsSelected(): boolean {
+    if (!this.displayColumns || this.displayColumns.length === 0) return false;
+    return this.displayColumns.every(c => !c.hide);
+  }
+
+  isSomeColumnsSelected(): boolean {
+    if (!this.displayColumns || this.displayColumns.length === 0) return false;
+    return this.displayColumns.some(c => !c.hide);
+  }
+
+  toggleAllColumns() {
+    const targetState = !this.isAllColumnsSelected(); // if all selected, deselect. else select.
+    const newCols = [...this.columns];
+    const displayFields = new Set(this.displayColumns.map(c => c.field));
+    
+    for (let i = 0; i < newCols.length; i++) {
+        if (displayFields.has(newCols[i].field)) {
+            newCols[i] = { ...newCols[i], hide: !targetState };
+        }
+    }
+    
+    this.columnsUpdated.emit(newCols);
   }
 
   onDrop(event: CdkDragDrop<UltraGridColumn[]>) {

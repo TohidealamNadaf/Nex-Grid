@@ -14,4 +14,5 @@ export interface UltraGridConfig {
     excelExportOptions?: {
         customHeaders?: any[][];
     };
+    sideBarToolPanels?: ('columns' | 'filters')[];
 }

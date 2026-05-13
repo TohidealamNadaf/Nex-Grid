@@ -66,6 +66,15 @@ addEventListener('message', (event: MessageEvent) => {
 
         if (groupModel && groupModel.length > 0) {
             resultTree = buildTree(processed, groupModel, resultAggregations);
+        } else if (pivotMode && pivotColumns && pivotColumns.length > 0 && Object.keys(resultAggregations).length > 0) {
+            // Aggregate all rows into a single row if pivoting without grouping
+            const grandTotalData = computeAggregations(processed, resultAggregations);
+            resultTree = [{
+                id: 'pivot-root',
+                type: 'leaf',
+                level: 0,
+                data: grandTotalData
+            } as UltraGridLeafNode];
         } else {
             processed.forEach(r => r.level = 0);
         }
@@ -110,8 +119,8 @@ function stripTreeData(nodes: UltraGridNode[]): UltraGridNode[] {
             return {
                 id: node.id,
                 type: 'leaf',
-                level: node.level
-                // Notice: no .data
+                level: node.level,
+                data: node.id === 'pivot-root' ? (node as UltraGridLeafNode).data : undefined
             } as any;
         } else if (node.type === 'group') {
             const groupNode = node as UltraGridGroupNode;
@@ -186,7 +195,8 @@ function flattenTree(nodes: UltraGridNode[], stateMap: { [key: string]: boolean 
             result.push({
                 id: node.id,
                 type: 'leaf',
-                level: node.level
+                level: node.level,
+                data: node.id === 'pivot-root' ? (node as UltraGridLeafNode).data : undefined
             });
         }
     }

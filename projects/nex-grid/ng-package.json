@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
-  "dest": "../../dist/bways-grid",
+  "dest": "../../dist/nex-grid",
   "lib": {
     "entryFile": "src/public-api.ts"
   },

@@ -3,23 +3,23 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "bways-grid": {
+    "nex-grid": {
       "projectType": "library",
-      "root": "projects/bways-grid",
-      "sourceRoot": "projects/bways-grid/src",
+      "root": "projects/nex-grid",
+      "sourceRoot": "projects/nex-grid/src",
       "prefix": "lib",
       "architect": {
         "build": {
           "builder": "@angular-devkit/build-angular:ng-packagr",
           "options": {
-            "project": "projects/bways-grid/ng-package.json"
+            "project": "projects/nex-grid/ng-package.json"
           },
           "configurations": {
             "production": {
-              "tsConfig": "projects/bways-grid/tsconfig.lib.prod.json"
+              "tsConfig": "projects/nex-grid/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/bways-grid/tsconfig.lib.json"
+              "tsConfig": "projects/nex-grid/tsconfig.lib.json"
             }
           },
           "defaultConfiguration": "production"
@@ -27,7 +27,7 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "tsConfig": "projects/bways-grid/tsconfig.spec.json",
+            "tsConfig": "projects/nex-grid/tsconfig.spec.json",
             "polyfills": [
               "zone.js",
               "zone.js/testing"

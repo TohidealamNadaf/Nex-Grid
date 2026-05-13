@@ -94,11 +94,19 @@ import { ColumnResizeDirective } from '../../directives/column-resize.directive'
       position: sticky;
       z-index: 2;
       border-right: 1px solid var(--ug-border-color);
+      background-color: var(--ug-pinned-header-bg, var(--ug-header-bg));
+      backdrop-filter: var(--ug-pinned-blur, none);
     }
     .ug-pinned-right {
       position: sticky;
       z-index: 2;
       border-left: 1px solid var(--ug-border-color);
+      background-color: var(--ug-pinned-header-bg, var(--ug-header-bg));
+      backdrop-filter: var(--ug-pinned-blur, none);
+    }
+    .ug-header-cell.ug-pinned-left:hover,
+    .ug-header-cell.ug-pinned-right:hover {
+      background-color: var(--ug-pinned-header-hover-bg, var(--ug-header-hover-bg));
     }
     .ug-header-checkbox {
       margin-right: 12px;

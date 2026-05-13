@@ -53,14 +53,14 @@ import { ColumnConditionFilter } from '../../models/filter.model';
 
         <!-- Toolbar / Tabs -->
         <div class="ug-side-bar-toolbar">
-            <div class="ug-side-bar-tab" [class.active]="activeTab === 'columns'" (click)="toggleTab('columns')" title="Columns">
+            <div *ngIf="isPanelVisible('columns')" class="ug-side-bar-tab" [class.active]="activeTab === 'columns'" (click)="toggleTab('columns')" title="Columns">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                     <line x1="9" y1="3" x2="9" y2="21"></line>
                 </svg>
                 <span>Columns</span>
             </div>
-            <div class="ug-side-bar-tab" [class.active]="activeTab === 'filters'" (click)="toggleTab('filters')" title="Filters">
+            <div *ngIf="isPanelVisible('filters')" class="ug-side-bar-tab" [class.active]="activeTab === 'filters'" (click)="toggleTab('filters')" title="Filters">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                 </svg>
@@ -82,6 +82,7 @@ export class SideBarComponent implements OnChanges {
   @Input() valuesModel: ValueColumnModel[] = [];
   @Input() pivotMode: boolean = false;
   @Input() pivotColumns: string[] = [];
+  @Input() toolPanels?: ('columns' | 'filters')[] = ['columns', 'filters'];
   @Input() savedReportNames: string[] = []; // Kept for backward compat but no longer used
 
   @Output() columnsUpdated = new EventEmitter<UltraGridColumn[]>();
@@ -158,5 +159,10 @@ export class SideBarComponent implements OnChanges {
 
   onPivotModelChanged(model: string[]) {
     this.pivotModelUpdated.emit(model);
+  }
+
+  isPanelVisible(panel: 'columns' | 'filters'): boolean {
+    if (!this.toolPanels) return true;
+    return this.toolPanels.includes(panel);
   }
 }

@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { BwaysGridComponent } from './bways-grid.component';
+import { NexGridComponent } from './nex-grid.component';
 
-describe('BwaysGridComponent', () => {
-  let component: BwaysGridComponent;
-  let fixture: ComponentFixture<BwaysGridComponent>;
+describe('NexGridComponent', () => {
+  let component: NexGridComponent;
+  let fixture: ComponentFixture<NexGridComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BwaysGridComponent]
+      imports: [NexGridComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(BwaysGridComponent);
+    fixture = TestBed.createComponent(NexGridComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

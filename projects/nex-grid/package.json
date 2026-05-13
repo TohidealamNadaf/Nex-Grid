@@ -1,6 +1,6 @@
 {
-  "name": "bways-grid",
-  "version": "0.0.15",
+  "name": "nex-grid",
+  "version": "0.0.17",
   "peerDependencies": {
     "@angular/common": "^19.2.0",
     "@angular/core": "^19.2.0"

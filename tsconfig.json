@@ -10,8 +10,8 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "bways-grid": [
-        "./projects/bways-grid/src/public-api.ts"
+      "nex-grid": [
+        "./projects/nex-grid/src/public-api.ts"
       ]
     },
     "skipLibCheck": true,
